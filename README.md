@@ -1,0 +1,171 @@
+# PSIRUK MVP Scaffold
+
+This repository includes:
+- `apps/api`: Express + TypeScript backend
+  - PostgreSQL persistence (raw SQL migrations)
+  - lightweight bearer-token session auth for API routes
+  - session logout endpoint (`POST /api/v1/auth/logout`)
+  - logout-all endpoint (`POST /api/v1/auth/logout-all`)
+  - session refresh endpoint (`POST /api/v1/auth/refresh`)
+  - session inspect endpoint (`GET /api/v1/auth/session`)
+  - configurable API rate limiting (global + coach-message specific)
+  - ritual library endpoints (`GET /api/v1/rituals/library`, `POST /api/v1/rituals/library/:key/start`)
+  - manifestation session endpoints (`POST /api/v1/manifestations`, `GET /api/v1/manifestations`)
+  - milestone endpoints (`POST /api/v1/milestones`, `GET /api/v1/milestones`)
+  - support triage endpoints (`POST /api/v1/support/tickets`, `GET /api/v1/support/tickets`)
+  - operational readiness endpoints (`POST /api/v1/ops/checks`, `GET /api/v1/ops/checks`)
+  - ops cadence alerts endpoint (`GET /api/v1/ops/cadence-alerts`) for stale checks/follow-ups/review signals
+  - beta operations endpoints (`POST /api/v1/beta-ops/reviews`, `GET /api/v1/beta-ops/reviews`)
+  - launch readiness gate endpoints (`POST /api/v1/launch-readiness/gates`, `GET /api/v1/launch-readiness/gates`)
+  - launch readiness summary endpoint (`GET /api/v1/launch-readiness/summary`)
+  - deterministic Temporal Vortex Engine
+  - onboarding, check-ins, coach messaging, actions, weekly review, privacy/memory endpoints
+  - analytics summary endpoint (`GET /api/v1/analytics/summary?userId=<uuid>&windowDays=30`)
+  - safety gateway with Tier-1/Tier-2 handling
+  - provider-agnostic OpenAI-compatible LLM client (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`)
+- `apps/web`: React + TypeScript frontend
+  - onboarding
+  - in-app legal pages (`/legal/terms`, `/legal/privacy`, `/legal/symbolic-disclaimer`, `/legal/data-deletion`)
+  - daily check-in + coach flow
+  - guided `/today` ceremony flow: check-in → field reading → coach → ritual closure → action commitment
+  - signature meditation flow (`/meditation`) with guided text and browser-audio narration
+  - ritual library flow (`/rituals`) with start + complete lifecycle
+  - manifestation session flow (`/manifestation`) with script, affirmation, identity shift, and aligned actions
+  - milestone archive flow (`/milestones`) for logging breakthroughs and lessons
+  - support & triage flow (`/support`) for bug/safety/privacy/content issue intake with SLA targets
+  - ops readiness flow (`/ops-readiness`) for logging weekly safety/privacy/crisis/support operational checks
+    - includes cadence alert statuses and optional evidence links per check entry
+  - beta operations flow (`/beta-ops`) for weekly invite/survey/interview/priority tracking
+  - launch readiness gate flow (`/launch-readiness`) for final pre-launch checks and owner assignments
+    - includes evidence links per gate criterion and combined launch signal (gate readiness + cadence alerts + beta cadence health)
+  - settings route (`/settings`) for lens and memory controls
+  - action list with complete/skip controls
+  - weekly review metrics and insight sections
+  - analytics dashboard page (`/analytics`) backed by summary API
+    - includes north-star Weekly Sovereign Loop Completion and D7/D30 retention checkpoints
+  - privacy/memory vault
+
+## Run locally
+
+### API
+1. Copy `apps/api/.env.example` to `apps/api/.env.local`.
+2. Ensure PostgreSQL is running and `DATABASE_URL` is valid.
+3. Run migrations:
+   - `pnpm --dir apps/api migrate`
+4. Start API:
+   - `pnpm --dir apps/api dev`
+5. Run API tests:
+   - `pnpm --dir apps/api test`
+   - Includes endpoint auth-session lifecycle coverage (`onboarding -> protected route -> logout -> denied`).
+
+### Web
+1. Start web:
+   - Copy `apps/web/.env.example` to `apps/web/.env.local` (or set `VITE_API_BASE_URL` in your shell).
+   - `pnpm --dir apps/web dev`
+2. Open `http://localhost:5173`
+3. Run web tests:
+   - `pnpm --dir apps/web test`
+4. Run the browser smoke check (API running on port 8080):
+   - `pnpm test:e2e`
+   - First-time setup: `pnpm --dir apps/web exec playwright install chromium`
+
+## Environment variables
+Required:
+- `DATABASE_URL`
+- `APP_ENCRYPTION_KEY`
+
+LLM:
+- `LLM_BASE_URL`
+- `LLM_API_KEY`
+- `LLM_MODEL`
+
+Optional moderation adapter:
+- `MODERATION_BASE_URL`
+- `MODERATION_API_KEY`
+- `MODERATION_TIMEOUT_MS`
+- `MODERATION_POLICY` (`allow_fallback` default; `require_provider` keeps strict mode telemetry but coach still falls back if provider is down)
+- `MODERATION_HEALTH_URL` (optional health endpoint; defaults to `<MODERATION_BASE_URL>/health`)
+- `MODERATION_HEALTH_INTERVAL_MS` (periodic provider health check interval; default `300000`)
+- `CRISIS_DEFAULT_REGION` (2-letter region code used when language/override is unavailable)
+- `CLIENT_ORIGIN` (supports one or more comma-separated origins for deployed web clients)
+
+Web runtime:
+- `VITE_API_BASE_URL` (default `http://localhost:8080/api/v1`)
+
+Rate limiting:
+- `RATE_LIMIT_WINDOW_MS`
+- `RATE_LIMIT_MAX_REQUESTS`
+- `RATE_LIMIT_COACH_MAX_REQUESTS`
+- `COACH_DAILY_SESSION_LIMIT` (default `2`; per-user daily deep-coaching cap based on `CURRENT_DATE`)
+
+## Notes
+- `.env.local` is loaded first by the API config.
+- Most `/api/v1/*` routes require `Authorization: Bearer <sessionToken>`.
+- `sessionToken` is returned by onboarding and dev test-user endpoints.
+- Web app automatically clears stale sessions and redirects to onboarding on `401`.
+- Expired auth sessions are purged during migration, on API startup, and every 6 hours while API is running.
+- API responses include `x-request-id` for request correlation; auth `401` payloads also include `requestId`.
+- Web app auto-extends active sessions when expiry is near (within 24 hours).
+- Privacy vault destructive controls require explicit confirmation prompts.
+- Authenticated operations can inspect moderation readiness with `GET /api/v1/ops/moderation-status`; it reports policy, provider configuration, cached health-check state/time, and coach availability.
+- Onboarding and settings include direct links to legal/policy pages.
+- Local $0 LLM development works with Ollama (`http://localhost:11434/v1`).
+- Tier-2 crisis output includes US 988, Crisis Text Line (HOME to 741741), and international fallback (`https://findahelpline.com`).
+- Tier-2 crisis output now localizes hotline guidance for `US`, `CA`, `GB`, `AU`, `NZ` based on `x-crisis-region` (if provided) or `Accept-Language`; always includes international fallback (`https://findahelpline.com`).
+- Coach remains available in resilient fallback mode when moderation provider checks fail; safety classification falls back to deterministic keyword logic.
+- `/today` now surfaces a resilient-mode notice when fallback moderation is in effect and keeps the coach flow active.
+- Coach endpoint enforces a per-user daily deep-coaching cap and returns a paused closure response with offline actions once the cap is reached.
+- For local development, `MODERATION_POLICY=allow_fallback` is the default and supports deterministic keyword classification without a moderation provider.
+
+## Development shortcuts
+- Use onboarding page button **Use dev test user** to skip manual onboarding in local development.
+- Completing onboarding now redirects to `/today?handoff=first-checkin` so first-time users land on a direct cue to start check-in.
+- If you are not running a moderation provider locally, set `MODERATION_POLICY=allow_fallback`.
+
+## Share with external testers (preview/staging link)
+Use a split deployment (web + api) and connect them with env vars:
+
+1. Deploy the API and set:
+   - `DATABASE_URL`
+   - `APP_ENCRYPTION_KEY`
+   - `CLIENT_ORIGIN=https://<your-web-preview-domain>`
+   - Optional moderation env vars (`MODERATION_BASE_URL`, `MODERATION_API_KEY`, etc.)
+2. Deploy the web app and set:
+   - `VITE_API_BASE_URL=https://<your-api-domain>/api/v1`
+3. Open the web preview URL and complete onboarding.
+
+This removes localhost-only assumptions and gives testers a shareable web link.
+
+## CI quality gates
+GitHub Actions workflow: `.github/workflows/ci-quality-gates.yml`
+
+Quality gates run on pull requests and pushes to `main`:
+- API tests + migration check (ephemeral PostgreSQL service)
+- Web tests
+- API build (after API tests)
+- Web build (after web tests)
+
+To run locally before opening a PR:
+1. `pnpm install --frozen-lockfile`
+2. Start PostgreSQL and set `DATABASE_URL`
+3. `pnpm --dir apps/api migrate`
+4. `pnpm --dir apps/api test`
+5. `pnpm --dir apps/web test`
+6. `pnpm --dir apps/api build`
+7. `pnpm --dir apps/web build`
+
+## Latest migration note
+- New migration `002_analytics_events.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `003_auth_sessions.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `004_auth_session_activity.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `005_manifestation_tracks.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `006_milestones.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `007_support_tickets.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `008_operational_checks.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `009_beta_ops_reviews.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `010_launch_readiness_gates.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `011_ops_cadence_evidence_links.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+
+## Analytics dashboard query pack
+- Query file: `apps/api/sql/analytics_dashboard_queries.sql`
+- Includes onboarding/check-in trends, action status mix, weekly loop completion trend, tormentor frequency, and retention proxy SQL.

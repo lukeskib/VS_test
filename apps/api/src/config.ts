@@ -1,0 +1,42 @@
+import fs from "node:fs";
+import path from "node:path";
+import dotenv from "dotenv";
+import { z } from "zod";
+
+const cwd = process.cwd();
+const envLocalPath = path.join(cwd, ".env.local");
+if (fs.existsSync(envLocalPath)) {
+  dotenv.config({ path: envLocalPath });
+} else {
+  dotenv.config();
+}
+
+const EnvSchema = z.object({
+  PORT: z.coerce.number().default(8080),
+  APP_ENCRYPTION_KEY: z
+    .string()
+    .min(32)
+    .default("dev-only-key-change-me-32-bytes-minimum"),
+  CLIENT_ORIGIN: z.string().default("http://localhost:5173"),
+  DATABASE_URL: z.string().min(1),
+  LLM_BASE_URL: z.string().default("http://localhost:11434/v1"),
+  LLM_API_KEY: z.string().default("ollama"),
+  LLM_MODEL: z.string().default("llama3.1"),
+  MODERATION_BASE_URL: z.string().optional(),
+  MODERATION_API_KEY: z.string().optional(),
+  MODERATION_TIMEOUT_MS: z.coerce.number().int().min(250).max(10000).default(2500),
+  MODERATION_POLICY: z.enum(["require_provider", "allow_fallback"]).default("allow_fallback"),
+  MODERATION_HEALTH_URL: z.string().optional(),
+  MODERATION_HEALTH_INTERVAL_MS: z.coerce.number().int().min(10_000).max(60 * 60 * 1000).default(300_000),
+  CRISIS_DEFAULT_REGION: z
+    .string()
+    .regex(/^[A-Za-z]{2}$/)
+    .default("US")
+    .transform((value) => value.toUpperCase()),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(60 * 60 * 1000).default(60_000),
+  RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(10).max(10_000).default(240),
+  RATE_LIMIT_COACH_MAX_REQUESTS: z.coerce.number().int().min(3).max(2000).default(40),
+  COACH_DAILY_SESSION_LIMIT: z.coerce.number().int().min(1).max(10).default(2),
+});
+
+export const env = EnvSchema.parse(process.env);

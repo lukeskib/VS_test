@@ -1,0 +1,12 @@
+{
+  "name": "psiruk-app",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev:web": "pnpm --dir apps/web dev",
+    "dev:api": "pnpm --dir apps/api dev",
+    "build:web": "pnpm --dir apps/web build",
+    "build:api": "pnpm --dir apps/api build",
+    "test:e2e": "pnpm --dir apps/web test:e2e"
+  }
+}

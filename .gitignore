@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+apps/web/node_modules/
+apps/api/node_modules/
+apps/web/dist/
+apps/api/dist/
+apps/web/test-results/
+apps/web/playwright-report/
