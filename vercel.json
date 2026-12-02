@@ -3,7 +3,9 @@
   "services": {
     "api": {
       "root": "apps/api",
-      "framework": "express"
+      "framework": "express",
+      "buildCommand": "pnpm build",
+      "startCommand": "pnpm start"
     },
     "web": {
       "root": "apps/web",
