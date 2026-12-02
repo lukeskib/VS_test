@@ -148,7 +148,7 @@ Use a split deployment (web + api) and connect them with env vars:
 This removes localhost-only assumptions and gives testers a shareable web link.
 
 ### API runtime module contract (Vercel)
-- API deploy uses explicit function entry [apps/api/api/[...route].ts](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/api/[...route].ts), which exports the Express app for `/api/*` requests.
+- API deploy uses explicit function entry [apps/api/api/[...route].js](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/api/[...route].js), which loads the bundled API app artifact for `/api/*` requests.
 - Local Node startup uses [apps/api/server.js](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/server.js) + `dist/server.bundle.cjs`.
 - The API server avoids `app.listen(...)` when running on Vercel (`VERCEL=1`) so function runtime can handle requests directly.
 - API build now also emits a bundled runtime artifact (`dist/server.bundle.cjs`) so `server.js` does not depend on runtime package resolution for `cors`/other external modules.
