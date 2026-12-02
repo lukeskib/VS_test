@@ -148,7 +148,7 @@ Use a split deployment (web + api) and connect them with env vars:
 This removes localhost-only assumptions and gives testers a shareable web link.
 
 ### API runtime module contract (Vercel)
-- API deploy/start should execute [apps/api/server.cjs](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/server.cjs), which bootstraps the built artifact at `dist/server.js`.
+- API deploy/start should execute [apps/api/server.js](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/server.js), which bootstraps the built artifact at `dist/server.js`.
 - API build uses [tsconfig.build.json](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/tsconfig.build.json) to emit CommonJS output for deploy runtime compatibility.
 
 ## CI quality gates
