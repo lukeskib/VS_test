@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { getUserId } from "../lib/session";
+import { loadRitualMeditationPlan, type RitualMeditationStep } from "../lib/ritual-meditation";
 
 type MeditationStep = {
   title: string;
   guidance: string;
   seconds: number;
+  breathCadence?: string;
 };
 
 const signatureMeditation: MeditationStep[] = [
@@ -51,18 +53,32 @@ function formatSeconds(total: number) {
   return `${minutes}:${seconds}`;
 }
 
+function mapDynamicStep(step: RitualMeditationStep): MeditationStep {
+  return {
+    title: step.title,
+    guidance: step.guidance,
+    seconds: step.seconds,
+    breathCadence: step.breathCadence,
+  };
+}
+
 export function MeditationPage() {
   const userId = getUserId();
+  const dynamicPlan = loadRitualMeditationPlan();
+  const steps = useMemo(
+    () => (dynamicPlan ? dynamicPlan.steps.map(mapDynamicStep) : signatureMeditation),
+    [dynamicPlan],
+  );
   const [activeIndex, setActiveIndex] = useState(0);
-  const [remainingSeconds, setRemainingSeconds] = useState(signatureMeditation[0].seconds);
+  const [remainingSeconds, setRemainingSeconds] = useState(steps[0].seconds);
   const [running, setRunning] = useState(false);
   const [narrationEnabled, setNarrationEnabled] = useState(false);
   const [status, setStatus] = useState("");
 
-  const active = signatureMeditation[activeIndex];
+  const active = steps[activeIndex];
   const progressLabel = useMemo(
-    () => `Step ${activeIndex + 1} of ${signatureMeditation.length}`,
-    [activeIndex]
+    () => `Step ${activeIndex + 1} of ${steps.length}`,
+    [activeIndex, steps.length],
   );
 
   useEffect(() => {
@@ -70,19 +86,21 @@ export function MeditationPage() {
     setStatus("");
     if (narrationEnabled && typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(`${active.title}. ${active.guidance}`);
+      const utterance = new SpeechSynthesisUtterance(
+        `${active.title}. ${active.guidance}${active.breathCadence ? `. Breath cadence: ${active.breathCadence}.` : ""}`,
+      );
       window.speechSynthesis.speak(utterance);
     }
-  }, [activeIndex, active.seconds, active.guidance, active.title, narrationEnabled]);
+  }, [activeIndex, active.seconds, active.guidance, active.title, active.breathCadence, narrationEnabled]);
 
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => {
       setRemainingSeconds((prev) => {
         if (prev <= 1) {
-          if (activeIndex < signatureMeditation.length - 1) {
+          if (activeIndex < steps.length - 1) {
             setActiveIndex((idx) => idx + 1);
-            return signatureMeditation[activeIndex + 1].seconds;
+            return steps[activeIndex + 1].seconds;
           }
           setRunning(false);
           setStatus("Meditation complete. Take one aligned action now.");
@@ -92,7 +110,7 @@ export function MeditationPage() {
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [running, activeIndex]);
+  }, [running, activeIndex, steps]);
 
   useEffect(() => {
     return () => {
@@ -106,7 +124,7 @@ export function MeditationPage() {
 
   function moveStep(delta: number) {
     setActiveIndex((idx) => {
-      const next = Math.max(0, Math.min(signatureMeditation.length - 1, idx + delta));
+      const next = Math.max(0, Math.min(steps.length - 1, idx + delta));
       return next;
     });
   }
@@ -114,18 +132,24 @@ export function MeditationPage() {
   function resetMeditation() {
     setRunning(false);
     setActiveIndex(0);
-    setRemainingSeconds(signatureMeditation[0].seconds);
+    setRemainingSeconds(steps[0].seconds);
     setStatus("");
   }
 
   return (
     <main>
       <h2>Signature meditation</h2>
+      {dynamicPlan && (
+        <p className="status-message" role="status">
+          Dynamic ritual meditation loaded from your latest ritual inputs.
+        </p>
+      )}
 
       <section className="panel">
         <p>{progressLabel}</p>
         <h3>{active.title}</h3>
         <p>{active.guidance}</p>
+        {active.breathCadence && <p>Breath cadence: {active.breathCadence}</p>}
         <p>Time remaining: {formatSeconds(remainingSeconds)}</p>
 
         <label className="check">
@@ -147,7 +171,7 @@ export function MeditationPage() {
           <button
             type="button"
             onClick={() => moveStep(1)}
-            disabled={activeIndex === signatureMeditation.length - 1}
+            disabled={activeIndex === steps.length - 1}
           >
             Next
           </button>

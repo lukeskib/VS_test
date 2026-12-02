@@ -28,8 +28,13 @@ This repository includes:
   - in-app legal pages (`/legal/terms`, `/legal/privacy`, `/legal/symbolic-disclaimer`, `/legal/data-deletion`)
   - daily check-in + coach flow
   - guided `/today` ceremony flow: check-in → field reading → coach → ritual closure → action commitment
+    - hybrid progression (auto for deterministic handoffs, manual for reflective checkpoints)
+    - structured action commitment fields linked to reading patterns
+    - guided thought-clearance prompts feeding transmutation intent
+    - concise field-reading reflection for users, with deeper symbolic+grounded invocation injected into coach context
   - signature meditation flow (`/meditation`) with guided text and browser-audio narration
   - ritual library flow (`/rituals`) with start + complete lifecycle
+    - dynamic meditation preview generated from ritual release/transmutation inputs with breath cadence guidance
   - manifestation session flow (`/manifestation`) with script, affirmation, identity shift, and aligned actions
   - milestone archive flow (`/milestones`) for logging breakthroughs and lessons
   - support & triage flow (`/support`) for bug/safety/privacy/content issue intake with SLA targets

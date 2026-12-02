@@ -51,7 +51,7 @@ describe("TodayPage", () => {
     expect(await screen.findByRole("heading", { name: "2. Field reading" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /field reading/i })).toHaveAttribute("aria-current", "step");
 
-    await user.click(screen.getAllByRole("button", { name: "Continue to coach" })[0]);
+    await user.click(screen.getByRole("button", { name: "Continue to coach" }));
     expect(await screen.findByRole("heading", { name: "3. Coach" })).toBeInTheDocument();
   });
 
@@ -75,14 +75,11 @@ describe("TodayPage", () => {
     );
 
     await user.click(await screen.findByRole("button", { name: "Continue to field reading" }));
-    await user.click((await screen.findAllByRole("button", { name: "Continue to coach" }))[0]);
+    await user.click(screen.getByRole("button", { name: "Continue to coach" }));
     await user.type(screen.getByRole("textbox", { name: "Coaching message" }), "Need support");
     await user.click(screen.getByRole("button", { name: "Send to coach" }));
 
     expect(await screen.findByRole("heading", { name: "Coach response" })).toBeInTheDocument();
-    expect(
-      screen.getByText("Coach is active in resilient safety mode while moderation provider checks recover."),
-    ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

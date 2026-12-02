@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { getUserId } from "../lib/session";
+import {
+  generateRitualMeditationPlan,
+  saveRitualMeditationPlan,
+  type RitualMeditationInput,
+} from "../lib/ritual-meditation";
+import { loadCalibrationContext } from "../lib/calibration-context";
 
 type Ritual = {
   key: string;
@@ -12,6 +18,34 @@ type Ritual = {
   steps: string[];
 };
 
+const NON_SERVING_THOUGHTS = [
+  "I am behind and cannot recover",
+  "If this is imperfect, I should not begin",
+  "I need external certainty before acting",
+  "My fear means I am not ready",
+];
+
+const RELEASE_METHODS = [
+  "4 rounds of coherent breath",
+  "Somatic release: shake + exhale",
+  "Pattern naming and verbal release",
+  "Body scan with shoulder/jaw release",
+];
+
+const TRANSMUTATION_INTENTS = [
+  "calm precision",
+  "sovereign action",
+  "heart-led clarity",
+  "grounded momentum",
+];
+
+const METAPHYSICAL_COUNTERPARTS = [
+  "future sovereign self",
+  "guardian strategist",
+  "compassionate alchemist",
+  "steady architect",
+];
+
 export function RitualLibraryPage() {
   const userId = getUserId();
   const [rituals, setRituals] = useState<Ritual[]>([]);
@@ -21,6 +55,17 @@ export function RitualLibraryPage() {
   const [reflection, setReflection] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+
+  const calibrationContext = loadCalibrationContext();
+  const [meditationInput, setMeditationInput] = useState<RitualMeditationInput>({
+    nonServingThought: NON_SERVING_THOUGHTS[0],
+    releaseMethod: RELEASE_METHODS[0],
+    transmutationIntent: TRANSMUTATION_INTENTS[0],
+    metaphysicalCounterpart: METAPHYSICAL_COUNTERPARTS[0],
+    calibrationAnchor: calibrationContext?.creatorSpark,
+  });
+
+  const meditationPlan = useMemo(() => generateRitualMeditationPlan(meditationInput), [meditationInput]);
 
   useEffect(() => {
     if (!userId) return;
@@ -42,9 +87,10 @@ export function RitualLibraryPage() {
         ritualSessionId: string;
         ritual: Ritual;
       };
+      saveRitualMeditationPlan(meditationPlan);
       setActiveSessionId(response.ritualSessionId);
       setActiveRitual(response.ritual);
-      setStatus(`Started "${response.ritual.title}". Complete it below when ready.`);
+      setStatus(`Started "${response.ritual.title}". Dynamic transmutation meditation is ready below.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to start ritual");
     }
@@ -73,6 +119,43 @@ export function RitualLibraryPage() {
       <h2>Ritual library</h2>
 
       <section className="panel">
+        <h3>Guided transmutation inputs</h3>
+        <label>
+          Non-serving thought
+          <select
+            value={meditationInput.nonServingThought}
+            onChange={(e) => setMeditationInput((current) => ({ ...current, nonServingThought: e.target.value }))}
+          >
+            {NON_SERVING_THOUGHTS.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
+        <label>
+          Release method
+          <select
+            value={meditationInput.releaseMethod}
+            onChange={(e) => setMeditationInput((current) => ({ ...current, releaseMethod: e.target.value }))}
+          >
+            {RELEASE_METHODS.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
+        <label>
+          Transmutation intent
+          <select
+            value={meditationInput.transmutationIntent}
+            onChange={(e) => setMeditationInput((current) => ({ ...current, transmutationIntent: e.target.value }))}
+          >
+            {TRANSMUTATION_INTENTS.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
+        <label>
+          Metaphysical counterpart
+          <select
+            value={meditationInput.metaphysicalCounterpart}
+            onChange={(e) => setMeditationInput((current) => ({ ...current, metaphysicalCounterpart: e.target.value }))}
+          >
+            {METAPHYSICAL_COUNTERPARTS.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
         <label>
           Optional intention before starting
           <input
@@ -81,6 +164,17 @@ export function RitualLibraryPage() {
             placeholder="Example: Regulate before hard conversation"
           />
         </label>
+      </section>
+
+      <section className="panel">
+        <h3>Dynamic meditation preview</h3>
+        <ol>
+          {meditationPlan.steps.map((step, index) => (
+            <li key={`${step.title}-${index}`}>
+              <strong>{step.title}</strong> ({step.seconds}s, {step.breathCadence}) — {step.guidance}
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="panel">
@@ -118,9 +212,12 @@ export function RitualLibraryPage() {
               placeholder="What shifted during this ritual?"
             />
           </label>
-          <button type="button" onClick={completeActiveRitual}>
-            Mark ritual complete
-          </button>
+          <div className="link-row">
+            <button type="button" onClick={completeActiveRitual}>
+              Mark ritual complete
+            </button>
+            <Link to="/meditation" className="button-link">Open guided meditation</Link>
+          </div>
         </section>
       )}
 
