@@ -148,8 +148,9 @@ Use a split deployment (web + api) and connect them with env vars:
 This removes localhost-only assumptions and gives testers a shareable web link.
 
 ### API runtime module contract (Vercel)
-- API deploy/start should execute [apps/api/server.js](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/server.js), which bootstraps the built artifact at `dist/server.js`.
-- API build uses [tsconfig.build.json](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/tsconfig.build.json) to emit CommonJS output for deploy runtime compatibility.
+- API deploy uses explicit function entry [apps/api/api/[...route].ts](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/api/[...route].ts), which exports the Express app for `/api/*` requests.
+- Local Node startup still uses [apps/api/server.js](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/server.js) + `dist/server.js`.
+- The API server avoids `app.listen(...)` when running on Vercel (`VERCEL=1`) so function runtime can handle requests directly.
 
 ## CI quality gates
 GitHub Actions workflow: `.github/workflows/ci-quality-gates.yml`

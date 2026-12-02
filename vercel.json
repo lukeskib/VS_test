@@ -2,9 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "api": {
-      "root": "apps/api",
-      "framework": "express",
-      "buildCommand": "pnpm install --frozen-lockfile && pnpm build"
+      "root": "apps/api"
     },
     "web": {
       "root": "apps/web",

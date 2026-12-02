@@ -2258,7 +2258,7 @@ app.post("/api/v1/dev/test-user", async (_req, res) => {
   }
 });
 
-if (process.env.PSIRUK_DISABLE_LISTEN !== "1") {
+if (process.env.PSIRUK_DISABLE_LISTEN !== "1" && process.env.VERCEL !== "1") {
   app.listen(env.PORT, () => {
     logger.info(`API running on http://localhost:${env.PORT}`);
     if (!env.MODERATION_BASE_URL) {
