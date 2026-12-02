@@ -149,8 +149,9 @@ This removes localhost-only assumptions and gives testers a shareable web link.
 
 ### API runtime module contract (Vercel)
 - API deploy uses explicit function entry [apps/api/api/[...route].ts](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/api/[...route].ts), which exports the Express app for `/api/*` requests.
-- Local Node startup still uses [apps/api/server.js](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/server.js) + `dist/server.js`.
+- Local Node startup uses [apps/api/server.js](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/server.js) + `dist/server.bundle.cjs`.
 - The API server avoids `app.listen(...)` when running on Vercel (`VERCEL=1`) so function runtime can handle requests directly.
+- API build now also emits a bundled runtime artifact (`dist/server.bundle.cjs`) so `server.js` does not depend on runtime package resolution for `cors`/other external modules.
 
 ## CI quality gates
 GitHub Actions workflow: `.github/workflows/ci-quality-gates.yml`

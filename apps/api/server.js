@@ -1,8 +1,8 @@
 "use strict";
 
 try {
-  require("./dist/server.js");
+  require("./dist/server.bundle.cjs");
 } catch (error) {
-  console.error("Failed to start API server from dist/server.js", error);
+  console.error("Failed to start API server from dist/server.bundle.cjs", error);
   process.exitCode = 1;
 }
