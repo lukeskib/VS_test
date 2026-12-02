@@ -22,6 +22,9 @@ Recent hardening adds stronger `:focus-visible` treatment across interactive con
 - Set `VITE_API_BASE_URL` to your API base URL (default local value: `http://localhost:8080/api/v1`).
 
 For shared preview deployments, point `VITE_API_BASE_URL` to your deployed API (for example `https://api.example.com/api/v1`).
+If `VITE_API_BASE_URL` is unset, the app now auto-selects:
+- local browser host -> `http://localhost:8080/api/v1`
+- preview/prod host -> `<current-origin>/api/v1`
 
 ### Browser smoke prerequisite
 

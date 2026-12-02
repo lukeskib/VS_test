@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "migrate": "tsx src/scripts/migrate.ts",
-    "test": "tsx --test src/analytics.test.ts src/safety.test.ts src/rate-limit.test.ts src/moderation.test.ts src/auth.integration.test.ts"
+    "test": "tsx --test src/analytics.test.ts src/safety.test.ts src/rate-limit.test.ts src/moderation.test.ts src/auth.integration.test.ts src/checkin-fallback.integration.test.ts"
   },
   "keywords": [],
   "author": "",

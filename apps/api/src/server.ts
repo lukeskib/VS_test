@@ -456,9 +456,17 @@ async function countDailyCoachSessions(userId: string): Promise<number> {
 
 function computeUserField(user: UserRow, emotionalIntensity?: number) {
   const current = toVectors(new Date());
-  const natal = user.birth_date_encrypted
-    ? natalVectorsFromBirthDate(new Date(decryptText(user.birth_date_encrypted.toString("utf8"))))
-    : natalVectorsFromSeed(user.symbolic_seed ?? 1);
+  let natal = natalVectorsFromSeed(user.symbolic_seed ?? 1);
+  if (user.birth_date_encrypted) {
+    try {
+      natal = natalVectorsFromBirthDate(new Date(decryptText(user.birth_date_encrypted.toString("utf8"))));
+    } catch (error) {
+      logger.warn(
+        { userId: user.id, error },
+        "birth date decrypt failed; falling back to symbolic seed vectors",
+      );
+    }
+  }
   return computeFieldReading(current, natal, emotionalIntensity);
 }
 

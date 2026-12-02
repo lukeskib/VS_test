@@ -28,7 +28,7 @@ export function OnboardingPage() {
           : { email, lensMode, memoryOptIn, disclaimerAccepted, symbolicSeed: Number(symbolicSeed) };
       const result = await api.onboarding(payload);
       setSession(result.userId, result.sessionToken);
-      navigate("/today?handoff=first-checkin");
+      navigate("/calibrate", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Onboarding failed");
     }
@@ -41,7 +41,7 @@ export function OnboardingPage() {
       const result = await api.devTestUser();
       setSession(result.userId, result.sessionToken);
       setStatus(result.reused ? "Loaded existing dev test user." : "Created new dev test user.");
-      navigate("/today");
+      navigate("/calibrate", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Dev quick-start failed");
     }

@@ -91,6 +91,9 @@ Optional moderation adapter:
 
 Web runtime:
 - `VITE_API_BASE_URL` (default `http://localhost:8080/api/v1`)
+  - If unset, web now auto-resolves API base:
+    - local browser hosts (`localhost`, `127.0.0.1`, `::1`) -> `http://localhost:8080/api/v1`
+    - non-local hosts (preview/production) -> `<current-origin>/api/v1`
 
 Rate limiting:
 - `RATE_LIMIT_WINDOW_MS`
@@ -106,6 +109,7 @@ Rate limiting:
 - Expired auth sessions are purged during migration, on API startup, and every 6 hours while API is running.
 - API responses include `x-request-id` for request correlation; auth `401` payloads also include `requestId`.
 - Web app auto-extends active sessions when expiry is near (within 24 hours).
+- Manual **Extend session** control is hidden in normal UX and shown only in debug/dev mode (`VITE_SHOW_SESSION_DEBUG=1` or dev runtime).
 - Privacy vault destructive controls require explicit confirmation prompts.
 - Authenticated operations can inspect moderation readiness with `GET /api/v1/ops/moderation-status`; it reports policy, provider configuration, cached health-check state/time, and coach availability.
 - Onboarding and settings include direct links to legal/policy pages.
@@ -119,7 +123,9 @@ Rate limiting:
 
 ## Development shortcuts
 - Use onboarding page button **Use dev test user** to skip manual onboarding in local development.
-- Completing onboarding now redirects to `/today?handoff=first-checkin` so first-time users land on a direct cue to start check-in.
+- Onboarding remains auth-first, then redirects to `/calibrate` for post-login calibration.
+- Calibration is completed before Today via dynamic threshold flow or guided fallback choices.
+- Today is ceremony-only and consumes read-only calibration context for coach tone steering.
 - If you are not running a moderation provider locally, set `MODERATION_POLICY=allow_fallback`.
 
 ## Share with external testers (preview/staging link)

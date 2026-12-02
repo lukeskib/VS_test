@@ -21,11 +21,13 @@ import { TermsPage } from "./pages/TermsPage";
 import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { SymbolicDisclaimerPage } from "./pages/SymbolicDisclaimerPage";
 import { DataDeletionPolicyPage } from "./pages/DataDeletionPolicyPage";
+import { CalibrationPage } from "./pages/CalibrationPage";
 import { clearSession, getUserId, setSession } from "./lib/session";
 import { api } from "./lib/api";
 
 const queryClient = new QueryClient();
 const SESSION_REFRESH_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+const SHOW_SESSION_DEBUG_CONTROLS = import.meta.env.DEV || import.meta.env.VITE_SHOW_SESSION_DEBUG === "1";
 
 function AppShell() {
   const location = useLocation();
@@ -97,9 +99,11 @@ function AppShell() {
         </div>
         {canShowLogout && (
           <nav className="link-row" aria-label="Session actions">
-            <button type="button" onClick={() => void handleRefreshSession()}>
-              Extend session
-            </button>
+            {SHOW_SESSION_DEBUG_CONTROLS && (
+              <button type="button" onClick={() => void handleRefreshSession()}>
+                Extend session
+              </button>
+            )}
             <button type="button" onClick={() => void handleLogout()}>
               Logout
             </button>
@@ -109,6 +113,7 @@ function AppShell() {
       <Routes>
         <Route path="/" element={<Navigate to="/onboarding" replace />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/calibrate" element={<CalibrationPage />} />
         <Route path="/today" element={<TodayPage />} />
         <Route path="/rituals" element={<RitualLibraryPage />} />
         <Route path="/meditation" element={<MeditationPage />} />

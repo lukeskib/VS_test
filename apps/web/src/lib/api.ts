@@ -1,6 +1,10 @@
 import { clearSession, getSessionToken } from "./session";
+import { resolveApiBaseUrl } from "./api-base";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api/v1").replace(/\/$/, "");
+const API_BASE = resolveApiBaseUrl(
+  import.meta.env.VITE_API_BASE_URL,
+  typeof window !== "undefined" ? window.location : undefined,
+);
 
 export class ApiError extends Error {
   constructor(

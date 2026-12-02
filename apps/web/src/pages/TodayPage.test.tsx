@@ -9,18 +9,29 @@ describe("TodayPage", () => {
   beforeEach(() => {
     localStorage.setItem("psiruk_user_id", "user-1");
     localStorage.setItem("psiruk_session_token", "token-1");
+    sessionStorage.setItem(
+      "psiruk_calibration_context",
+      JSON.stringify({
+        storyId: "test-story",
+        selectedSymbols: ["Test symbol"],
+        tormentorNumber: 8,
+        tormentorName: "Doubt",
+        mirrorSeed: "seed",
+        completedAt: new Date().toISOString(),
+      }),
+    );
     vi.spyOn(api, "listActions").mockResolvedValue({ actions: [] });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
     cleanup();
   });
 
-  it("progresses from check-in to field reading and coach steps", async () => {
+  it("progresses from calibration step to field reading and coach steps", async () => {
     const user = userEvent.setup();
-    vi.spyOn(api, "checkin").mockResolvedValue({});
     vi.spyOn(api, "fieldToday").mockResolvedValue({
       lensMode: "grounded",
       activeNode: 2,
@@ -34,8 +45,8 @@ describe("TodayPage", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("heading", { name: "1. Check-in" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Complete check-in" }));
+    expect(await screen.findByRole("heading", { name: "1. Calibration" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Continue to field reading" }));
 
     expect(await screen.findByRole("heading", { name: "2. Field reading" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /field reading/i })).toHaveAttribute("aria-current", "step");
@@ -46,7 +57,6 @@ describe("TodayPage", () => {
 
   it("shows fallback mode notice when coach responds in resilient mode", async () => {
     const user = userEvent.setup();
-    vi.spyOn(api, "checkin").mockResolvedValue({});
     vi.spyOn(api, "fieldToday").mockResolvedValue({
       lensMode: "grounded",
       activeNode: 2,
@@ -64,7 +74,7 @@ describe("TodayPage", () => {
       </MemoryRouter>,
     );
 
-    await user.click(await screen.findByRole("button", { name: "Complete check-in" }));
+    await user.click(await screen.findByRole("button", { name: "Continue to field reading" }));
     await user.click((await screen.findAllByRole("button", { name: "Continue to coach" }))[0]);
     await user.type(screen.getByRole("textbox", { name: "Coaching message" }), "Need support");
     await user.click(screen.getByRole("button", { name: "Send to coach" }));

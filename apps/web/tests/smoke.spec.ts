@@ -5,14 +5,14 @@ test("core onboarding, Today ceremony, and review/launch routes smoke", async ({
   await expect(page.getByRole("heading", { name: "Onboarding" })).toBeVisible();
 
   await page.getByRole("button", { name: "Use dev test user" }).click();
+  await expect(page).toHaveURL(/\/calibrate/);
+  await expect(page.getByRole("heading", { name: "Calibration gateway" })).toBeVisible();
+  await page.getByRole("button", { name: "Grounded reset" }).click();
   await expect(page).toHaveURL(/\/today/);
   await expect(page.getByRole("heading", { name: "Today — guided ceremony" })).toBeVisible();
 
   await expect(page.getByRole("navigation", { name: "Daily ceremony progress" })).toBeVisible();
-  await page.getByLabel("Mood").fill("focused");
-  await page.getByLabel("Energy (1-10)").fill("7");
-  await page.getByLabel("Emotional intensity (1-10)").fill("4");
-  await page.getByRole("button", { name: "Complete check-in" }).click();
+  await page.getByRole("button", { name: "Continue to field reading" }).click();
 
   await expect(page.getByRole("heading", { name: "2. Field reading" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Continue to coach" })).toBeVisible();

@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { getUserId } from "../lib/session";
+import { clearCalibrationContext, loadCalibrationContext } from "../lib/calibration-context";
 
 type FieldResponse = {
   lensMode: "grounded" | "esoteric";
@@ -20,26 +21,31 @@ type CeremonyStep = {
 };
 
 const ceremonySteps: CeremonyStep[] = [
-  { label: "Check-in" },
+  { label: "Calibration" },
   { label: "Field reading" },
   { label: "Coach" },
   { label: "Ritual closure" },
   { label: "Action commitment" },
 ];
 
+function buildCoachMessageWithThreshold(input: string, context: ReturnType<typeof loadCalibrationContext>) {
+  if (!context) return input;
+  const symbols = context.selectedSymbols.slice(0, 3).join(", ");
+  const contextLine =
+    `[Threshold context] Tormentor #${context.tormentorNumber}: ${context.tormentorName}${context.tormentorLegacyName ? ` (legacy: ${context.tormentorLegacyName})` : ""}; Symbols: ${symbols}; Mirror seed: ${context.mirrorSeed}; Creator spark: ${context.creatorSpark ?? "not provided"}.`;
+  return `${contextLine}\n\n${input}`;
+}
+
 export function TodayPage() {
   const userId = getUserId();
   const [searchParams] = useSearchParams();
-  const [moodLabel, setMoodLabel] = useState("calm");
-  const [energyLevel, setEnergyLevel] = useState(5);
-  const [emotionalIntensity, setEmotionalIntensity] = useState(5);
+  const calibrationContext = useMemo(() => loadCalibrationContext(), []);
   const [field, setField] = useState<FieldResponse | null>(null);
   const [coachInput, setCoachInput] = useState("");
   const [coachResponse, setCoachResponse] = useState("");
   const [actions, setActions] = useState<Action[]>([]);
   const [ritualReflection, setRitualReflection] = useState("");
   const [ritualStatus, setRitualStatus] = useState("");
-  const [isSubmittingCheckin, setIsSubmittingCheckin] = useState(false);
   const [isSendingCoach, setIsSendingCoach] = useState(false);
   const [isCompletingRitual, setIsCompletingRitual] = useState(false);
   const [error, setError] = useState("");
@@ -48,11 +54,14 @@ export function TodayPage() {
   const [activeStep, setActiveStep] = useState(0);
   const [highestStep, setHighestStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<boolean[]>(() => ceremonySteps.map(() => false));
+  const [zeroPointIntent, setZeroPointIntent] = useState("");
+  const [zeroPointSummary, setZeroPointSummary] = useState("");
   const showOnboardingHandoffCue = searchParams.get("handoff") === "first-checkin" && activeStep === 0;
 
   const canCoach = useMemo(() => coachInput.trim().length > 0, [coachInput]);
 
   if (!userId) return <Navigate to="/onboarding" replace />;
+  if (!calibrationContext) return <Navigate to="/calibrate" replace />;
 
   const loadActions = async () => {
     try {
@@ -63,13 +72,23 @@ export function TodayPage() {
     }
   };
 
+  const loadField = async () => {
+    try {
+      const today = (await api.fieldToday()) as FieldResponse;
+      setField(today);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load field reading");
+    }
+  };
+
   useEffect(() => {
     void loadActions();
+    void loadField();
   }, []);
 
   function markCompleted(step: number) {
     setCompletedSteps((current) =>
-      current.map((completed, index) => (index === step ? true : completed))
+      current.map((completed, index) => (index === step ? true : completed)),
     );
   }
 
@@ -81,40 +100,16 @@ export function TodayPage() {
     }
   }
 
-  async function submitCheckin(event: FormEvent) {
-    event.preventDefault();
-    setError("");
-    setSuccess("");
-    setIsSubmittingCheckin(true);
-    try {
-      await api.checkin({ moodLabel, energyLevel, emotionalIntensity });
-      const today = (await api.fieldToday()) as FieldResponse;
-      setField(today);
-      markCompleted(0);
-      markCompleted(1);
-      setActiveStep(1);
-      setHighestStep((current) => Math.max(current, 1));
-      setSuccess("Check-in complete. Your field reading is ready.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to run check-in");
-    } finally {
-      setIsSubmittingCheckin(false);
-    }
-  }
-
   async function sendCoachMessage(event: FormEvent) {
     event.preventDefault();
-    await sendCoachMessageRequest();
-  }
-
-  async function sendCoachMessageRequest() {
     if (!canCoach) return;
     setError("");
     setSuccess("");
     setCoachModeNotice("");
     setIsSendingCoach(true);
     try {
-      const response = (await api.coachMessage({ message: coachInput })) as {
+      const message = buildCoachMessageWithThreshold(coachInput, calibrationContext);
+      const response = (await api.coachMessage({ message })) as {
         response: string;
         coachMode?: "fallback" | "provider";
       };
@@ -167,14 +162,30 @@ export function TodayPage() {
     }
   }
 
+  function synthesizeZeroPointExit() {
+    const lastAction = actions.find((action) => action.status === "completed") ?? actions[0];
+    const lines = [
+      `Tormentor focus: #${calibrationContext.tormentorNumber} ${calibrationContext.tormentorName}.`,
+      `Mirror cue: ${calibrationContext.mirrorReflection ?? "No mirror reflection captured."}`,
+      `Creator spark: ${calibrationContext.creatorSpark ?? "Not captured."}`,
+      `Grounded next action: ${lastAction?.actionText ?? "No action captured yet."}`,
+      `Zero-point intent: ${zeroPointIntent.trim() || "Not set."}`,
+    ];
+    setZeroPointSummary(lines.join(" "));
+  }
+
   return (
     <main>
       <h2>Today — guided ceremony</h2>
       {showOnboardingHandoffCue && (
         <p className="success" role="status">
-          Start your first guided ceremony by completing check-in.
+          Calibration complete. Start your ceremony.
         </p>
       )}
+      <p className="status-message" role="status">
+        Calibration context: #{calibrationContext.tormentorNumber} {calibrationContext.tormentorName}
+        {calibrationContext.tormentorLegacyName ? ` (legacy: ${calibrationContext.tormentorLegacyName})` : ""}.
+      </p>
 
       <nav className="ceremony-stepper" aria-label="Daily ceremony progress">
         {ceremonySteps.map((step, index) => (
@@ -196,24 +207,25 @@ export function TodayPage() {
       {success && <p className="success" role="status">{success}</p>}
 
       {activeStep === 0 && (
-        <form className="panel" aria-label="Interactive form" onSubmit={submitCheckin}>
-          <h3>1. Check-in</h3>
-          <label>
-            Mood
-            <input value={moodLabel} onChange={(e) => setMoodLabel(e.target.value)} required />
-          </label>
-          <label>
-            Energy (1-10)
-            <input type="number" min={1} max={10} value={energyLevel} onChange={(e) => setEnergyLevel(Number(e.target.value))} />
-          </label>
-          <label>
-            Emotional intensity (1-10)
-            <input type="number" min={1} max={10} value={emotionalIntensity} onChange={(e) => setEmotionalIntensity(Number(e.target.value))} />
-          </label>
-          <button type="submit" disabled={isSubmittingCheckin}>
-            {isSubmittingCheckin ? "Running check-in..." : "Complete check-in"}
-          </button>
-        </form>
+        <section className="panel">
+          <h3>1. Calibration</h3>
+          <p>Your calibration is locked for this ceremony. Continue to your field reading.</p>
+          <div className="link-row">
+            <button type="button" onClick={() => {
+              markCompleted(0);
+              setActiveStep(1);
+              setHighestStep((current) => Math.max(current, 1));
+            }}>
+              Continue to field reading
+            </button>
+            <button type="button" onClick={() => {
+              clearCalibrationContext();
+              window.location.assign("/calibrate");
+            }}>
+              Recalibrate
+            </button>
+          </div>
+        </section>
       )}
 
       {activeStep === 1 && field && (
@@ -236,6 +248,7 @@ export function TodayPage() {
             </>
           )}
           <button type="button" onClick={() => {
+            markCompleted(1);
             setActiveStep(2);
             setHighestStep((current) => Math.max(current, 2));
           }}>Continue to coach</button>
@@ -305,6 +318,13 @@ export function TodayPage() {
               ))}
             </ul>
           )}
+          <h4>Zero-point exit synthesis</h4>
+          <label>
+            Zero-point intent
+            <input value={zeroPointIntent} onChange={(event) => setZeroPointIntent(event.target.value)} placeholder="State the clean ending point for this cycle." />
+          </label>
+          <button type="button" onClick={synthesizeZeroPointExit}>Synthesize zero-point exit</button>
+          {zeroPointSummary && <p>{zeroPointSummary}</p>}
         </section>
       )}
 
@@ -318,8 +338,6 @@ export function TodayPage() {
         <Link to="/settings">Settings</Link>
         <Link to="/privacy-memory">Privacy & memory vault</Link>
       </nav>
-
-      {error && <p className="error" role="alert">{error}</p>}
     </main>
   );
 }
