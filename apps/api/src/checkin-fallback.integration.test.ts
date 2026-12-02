@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import request from "supertest";
 import { pool } from "./db.js";
+import { app } from "./server.js";
 
 process.env.PSIRUK_DISABLE_LISTEN = "1";
-
-const { app } = await import("./server.js");
 
 after(async () => {
   await pool.end();
