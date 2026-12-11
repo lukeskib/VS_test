@@ -159,6 +159,12 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.auth-mode-button.is-selected {
+  box-shadow: var(--shadow-focus);
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+
 a,
 button,
 input,

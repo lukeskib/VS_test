@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "pnpm build",
+  "framework": "express",
+  "functions": {
+    "api/[...route].js": {
+      "includeFiles": "dist/server.bundle.cjs"
+    }
+  }
+}

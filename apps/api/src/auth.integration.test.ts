@@ -18,6 +18,7 @@ test("auth session lifecycle for protected routes", async () => {
   try {
     const onboarding = await request(app).post("/api/v1/onboarding").send({
       email,
+      password: "correct-horse-battery",
       lensMode: "grounded",
       memoryOptIn: false,
       disclaimerAccepted: true,
@@ -33,12 +34,28 @@ test("auth session lifecycle for protected routes", async () => {
 
     const duplicateOnboarding = await request(app).post("/api/v1/onboarding").send({
       email,
+      password: "correct-horse-battery",
       lensMode: "grounded",
       memoryOptIn: false,
       disclaimerAccepted: true,
       symbolicSeed: 3,
     });
     assert.equal(duplicateOnboarding.status, 409);
+
+    const invalidLogin = await request(app).post("/api/v1/auth/login").send({
+      email,
+      password: "incorrect-password",
+    });
+    assert.equal(invalidLogin.status, 401);
+    assert.equal(invalidLogin.body.error, "Email or password is incorrect.");
+
+    const validLogin = await request(app).post("/api/v1/auth/login").send({
+      email,
+      password: "correct-horse-battery",
+    });
+    assert.equal(validLogin.status, 200);
+    assert.equal(validLogin.body.userId, userId);
+    assert.equal(typeof validLogin.body.sessionToken, "string");
 
     const noAuth = await request(app).get("/api/v1/field/today");
     assert.equal(noAuth.status, 401);
@@ -268,6 +285,7 @@ test("logout all sessions revokes active session", async () => {
   try {
     const onboarding = await request(app).post("/api/v1/onboarding").send({
       email,
+      password: "correct-horse-battery",
       lensMode: "grounded",
       memoryOptIn: false,
       disclaimerAccepted: true,
@@ -298,6 +316,7 @@ test("ops cadence alerts report stale and unresolved items", async () => {
   try {
     const onboarding = await request(app).post("/api/v1/onboarding").send({
       email,
+      password: "correct-horse-battery",
       lensMode: "grounded",
       memoryOptIn: false,
       disclaimerAccepted: true,
@@ -377,6 +396,7 @@ test("coach endpoint enforces daily session cap per user", async () => {
 
     const onboarding = await request(app).post("/api/v1/onboarding").send({
       email,
+      password: "correct-horse-battery",
       lensMode: "grounded",
       memoryOptIn: false,
       disclaimerAccepted: true,

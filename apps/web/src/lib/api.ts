@@ -57,6 +57,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   onboarding: (payload: unknown) =>
     request<{ userId: string; sessionToken: string }>("/onboarding", { method: "POST", body: JSON.stringify(payload) }),
+  login: (payload: { email: string; password: string }) =>
+    request<{ userId: string; sessionToken: string; progressionState: string }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   devTestUser: () => request<{ userId: string; sessionToken: string; reused: boolean }>("/dev/test-user", { method: "POST" }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
   logoutAll: () => request<{ revokedSessions: number }>("/auth/logout-all", { method: "POST" }),

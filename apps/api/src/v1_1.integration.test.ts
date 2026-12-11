@@ -17,6 +17,7 @@ test("v1.1 vault routes stay gated when feature flag is disabled", async () => {
   try {
     const onboarding = await request(app).post("/api/v1/onboarding").send({
       email,
+      password: "correct-horse-battery",
       lensMode: "grounded",
       memoryOptIn: false,
       disclaimerAccepted: true,

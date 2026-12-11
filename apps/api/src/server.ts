@@ -4,7 +4,7 @@ import helmet from "helmet";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { env } from "./config.js";
-import { decryptText, encryptText } from "./crypto.js";
+import { createPasswordVerifier, decryptText, encryptText, verifyPassword } from "./crypto.js";
 import { pool } from "./db.js";
 import { logger } from "./logger.js";
 import { classifySafety, tier2CrisisMessage } from "./safety.js";
@@ -65,10 +65,12 @@ app.use((req, res, next) => {
 });
 
 const coachRateLimiter = createRateLimiter(env.RATE_LIMIT_COACH_MAX_REQUESTS, env.RATE_LIMIT_WINDOW_MS);
+const authRateLimiter = createRateLimiter(env.RATE_LIMIT_AUTH_MAX_REQUESTS, env.RATE_LIMIT_WINDOW_MS);
 
 const OnboardingSchema = z
   .object({
     email: z.email(),
+    password: z.string().min(10).max(128),
     lensMode: z.enum(["grounded", "esoteric"]).default("grounded"),
     progressionState: z.enum(["stray_cat", "observer", "sovereign_architect"]).default("stray_cat"),
     memoryOptIn: z.boolean(),
@@ -77,6 +79,11 @@ const OnboardingSchema = z
     symbolicSeed: z.number().int().min(1).max(9).optional(),
   })
   .refine((v) => Boolean(v.birthDate || v.symbolicSeed), "birthDate or symbolicSeed is required");
+
+const LoginSchema = z.object({
+  email: z.email(),
+  password: z.string().min(1).max(128),
+});
 
 const CheckInSchema = z.object({
   moodLabel: z.string().min(1),
@@ -526,14 +533,17 @@ app.post("/api/v1/onboarding", async (req, res) => {
     const encryptedBirthDate = parsed.data.birthDate
       ? Buffer.from(encryptText(parsed.data.birthDate), "utf8")
       : null;
+    const passwordVerifier = await createPasswordVerifier(parsed.data.password);
 
     const result = await pool.query<{ id: string }>(
       `INSERT INTO users (
-        email, lens_mode, progression_state, birth_date_encrypted, symbolic_seed, memory_opt_in, disclaimer_accepted_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,NOW())
+        email, password_verifier, password_updated_at, lens_mode, progression_state,
+        birth_date_encrypted, symbolic_seed, memory_opt_in, disclaimer_accepted_at
+      ) VALUES ($1,$2,NOW(),$3,$4,$5,$6,$7,NOW())
       RETURNING id`,
       [
         parsed.data.email,
+        passwordVerifier,
         parsed.data.lensMode,
         parsed.data.progressionState,
         encryptedBirthDate,
@@ -559,6 +569,46 @@ app.post("/api/v1/onboarding", async (req, res) => {
     }
     requestLogger(req).error({ error }, "onboarding failed");
     return res.status(500).json({ error: "Failed to onboard user" });
+  }
+});
+
+app.post("/api/v1/auth/login", authRateLimiter, async (req, res) => {
+  try {
+    const parsed = LoginSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.flatten() });
+    }
+
+    const result = await pool.query<{
+      id: string;
+      password_verifier: string | null;
+      progression_state: ProgressionState;
+    }>(
+      `SELECT id, password_verifier, progression_state
+       FROM users
+       WHERE email = $1
+       LIMIT 1`,
+      [parsed.data.email]
+    );
+    const user = result.rows[0];
+    const valid = await verifyPassword(parsed.data.password, user?.password_verifier ?? null);
+
+    if (!user || !valid) {
+      requestLogger(req).warn({ authOutcome: "login_failed" }, "login rejected");
+      return res.status(401).json({ error: "Email or password is incorrect." });
+    }
+
+    const sessionToken = await createSession(user.id);
+    await trackEvent(user.id, "session_login_succeeded");
+
+    return res.json({
+      userId: user.id,
+      sessionToken,
+      progressionState: user.progression_state,
+    });
+  } catch (error) {
+    requestLogger(req).error({ error }, "login failed");
+    return res.status(500).json({ error: "Failed to sign in" });
   }
 });
 
@@ -2415,12 +2465,14 @@ app.post("/api/v1/dev/test-user", async (_req, res) => {
     }
 
     const encryptedBirthDate = Buffer.from(encryptText("1990-01-01"), "utf8");
+    const passwordVerifier = await createPasswordVerifier("Devtest-2026!");
     const created = await pool.query<{ id: string }>(
       `INSERT INTO users (
-        email, lens_mode, progression_state, birth_date_encrypted, symbolic_seed, memory_opt_in, disclaimer_accepted_at
-      ) VALUES ('devtest@example.com','grounded','observer',$1,3,TRUE,NOW())
+        email, password_verifier, password_updated_at, lens_mode, progression_state,
+        birth_date_encrypted, symbolic_seed, memory_opt_in, disclaimer_accepted_at
+      ) VALUES ('devtest@example.com',$1,NOW(),'grounded','observer',$2,3,TRUE,NOW())
       RETURNING id`,
-      [encryptedBirthDate]
+      [passwordVerifier, encryptedBirthDate]
     );
 
     const userId = created.rows[0].id;

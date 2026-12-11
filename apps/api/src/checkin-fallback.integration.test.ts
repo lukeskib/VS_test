@@ -17,6 +17,7 @@ test("check-in falls back to symbolic seed when encrypted birth date cannot be d
   try {
     const onboarding = await request(app).post("/api/v1/onboarding").send({
       email,
+      password: "correct-horse-battery",
       lensMode: "grounded",
       memoryOptIn: false,
       disclaimerAccepted: true,

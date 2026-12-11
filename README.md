@@ -24,7 +24,7 @@ This repository includes:
   - safety gateway with Tier-1/Tier-2 handling
   - provider-agnostic OpenAI-compatible LLM client (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`)
 - `apps/web`: React + TypeScript frontend
-  - onboarding
+  - returning-user sign-in and account creation
   - in-app legal pages (`/legal/terms`, `/legal/privacy`, `/legal/symbolic-disclaimer`, `/legal/data-deletion`)
   - daily check-in + coach flow
   - guided `/today` ceremony flow: check-in → field reading → coach → ritual closure → action commitment
@@ -105,6 +105,7 @@ Rate limiting:
 - `RATE_LIMIT_WINDOW_MS`
 - `RATE_LIMIT_MAX_REQUESTS`
 - `RATE_LIMIT_COACH_MAX_REQUESTS`
+- `RATE_LIMIT_AUTH_MAX_REQUESTS` (default `10`; sign-in attempts per IP/path)
 - `COACH_DAILY_SESSION_LIMIT` (default `2`; per-user daily deep-coaching cap based on `CURRENT_DATE`)
 - `V1_1_FEATURES_ENABLED` (`true`/`1` to enable V1.1 cohort + vault APIs)
 
@@ -136,18 +137,38 @@ Rate limiting:
 - If you are not running a moderation provider locally, set `MODERATION_POLICY=allow_fallback`.
 
 ## Share with external testers (preview/staging link)
-Use a split deployment (web + api) and connect them with env vars:
+Use separate Vercel projects for web and API (do not use the repository-root Vercel Services shape):
 
-1. Deploy the API and set:
+1. Create the API project with Root Directory `apps/api`, then set:
    - `DATABASE_URL`
    - `APP_ENCRYPTION_KEY`
    - `CLIENT_ORIGIN=https://<your-web-preview-domain>`
    - Optional moderation env vars (`MODERATION_BASE_URL`, `MODERATION_API_KEY`, etc.)
-2. Deploy the web app and set:
+2. Create the web project with Root Directory `apps/web`, then set:
    - `VITE_API_BASE_URL=https://<your-api-domain>/api/v1`
-3. Open the web preview URL and complete onboarding.
+3. Deploy the API, run/apply migrations, then deploy the web app.
+4. Open the web preview URL and create an account or sign in.
 
-This removes localhost-only assumptions and gives testers a shareable web link.
+The API project uses an explicit function entry at `apps/api/api/[...route].js` and includes the generated `dist/server.bundle.cjs` artifact. Keeping the projects separate avoids `/var/task/server.js` dependency-resolution failures seen in the Vercel Services monorepo path.
+
+### Support-assisted password setup for legacy beta accounts
+
+Accounts created before password login have no verifier. After verifying the requester through the project’s support process, an administrator can set credentials from a trusted machine:
+
+```bash
+RESET_EMAIL=user@example.com RESET_PASSWORD="temporary-secure-password" pnpm --dir apps/api set-password
+```
+
+PowerShell:
+
+```powershell
+$env:RESET_EMAIL="user@example.com"
+$env:RESET_PASSWORD="temporary-secure-password"
+pnpm --dir apps/api set-password
+Remove-Item Env:RESET_EMAIL, Env:RESET_PASSWORD
+```
+
+Tell the user to choose the agreed password during the support interaction. The plaintext password is never stored; only the salted scrypt verifier is written.
 
 ### API runtime module contract (Vercel)
 - API deploy uses explicit function entry [apps/api/api/[...route].js](C:/Users/semos/Desktop/PsiRuk/VS_test/apps/api/api/[...route].js), which loads the bundled API app artifact for `/api/*` requests.

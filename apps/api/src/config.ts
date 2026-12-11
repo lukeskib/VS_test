@@ -36,6 +36,7 @@ const EnvSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(60 * 60 * 1000).default(60_000),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(10).max(10_000).default(240),
   RATE_LIMIT_COACH_MAX_REQUESTS: z.coerce.number().int().min(3).max(2000).default(40),
+  RATE_LIMIT_AUTH_MAX_REQUESTS: z.coerce.number().int().min(3).max(100).default(10),
   COACH_DAILY_SESSION_LIMIT: z.coerce.number().int().min(1).max(10).default(2),
   V1_1_FEATURES_ENABLED: z
     .string()
