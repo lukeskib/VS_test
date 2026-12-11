@@ -84,6 +84,7 @@ export function SettingsPage() {
         <nav className="link-row" aria-label="Core page links">
           <Link to="/today">Back to today</Link>
           <Link to="/privacy-memory">Privacy & memory vault</Link>
+          <Link to="/vault">Constellation vault</Link>
           <Link to="/meditation">Signature meditation</Link>
           <Link to="/rituals">Ritual library</Link>
           <Link to="/manifestation">Manifestation session</Link>

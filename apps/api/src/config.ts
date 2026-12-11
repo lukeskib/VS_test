@@ -37,6 +37,10 @@ const EnvSchema = z.object({
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(10).max(10_000).default(240),
   RATE_LIMIT_COACH_MAX_REQUESTS: z.coerce.number().int().min(3).max(2000).default(40),
   COACH_DAILY_SESSION_LIMIT: z.coerce.number().int().min(1).max(10).default(2),
+  V1_1_FEATURES_ENABLED: z
+    .string()
+    .optional()
+    .transform((value) => value === "1" || value?.toLowerCase() === "true"),
 });
 
 export const env = EnvSchema.parse(process.env);

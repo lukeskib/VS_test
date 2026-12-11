@@ -44,6 +44,7 @@ This repository includes:
   - launch readiness gate flow (`/launch-readiness`) for final pre-launch checks and owner assignments
     - includes evidence links per gate criterion and combined launch signal (gate readiness + cadence alerts + beta cadence health)
   - settings route (`/settings`) for lens and memory controls
+  - V1.1 constellation vault route (`/vault`) for cohort star balance + transmission unlock
   - action list with complete/skip controls
   - weekly review metrics and insight sections
   - analytics dashboard page (`/analytics`) backed by summary API
@@ -105,6 +106,7 @@ Rate limiting:
 - `RATE_LIMIT_MAX_REQUESTS`
 - `RATE_LIMIT_COACH_MAX_REQUESTS`
 - `COACH_DAILY_SESSION_LIMIT` (default `2`; per-user daily deep-coaching cap based on `CURRENT_DATE`)
+- `V1_1_FEATURES_ENABLED` (`true`/`1` to enable V1.1 cohort + vault APIs)
 
 ## Notes
 - `.env.local` is loaded first by the API config.
@@ -182,6 +184,7 @@ To run locally before opening a PR:
 - New migration `009_beta_ops_reviews.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
 - New migration `010_launch_readiness_gates.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
 - New migration `011_ops_cadence_evidence_links.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
+- New migration `012_v1_1_pilgrimage_exchange.sql` was added. Re-run `pnpm --dir apps/api migrate` after pulling latest changes.
 
 ## Analytics dashboard query pack
 - Query file: `apps/api/sql/analytics_dashboard_queries.sql`

@@ -22,6 +22,7 @@ import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { SymbolicDisclaimerPage } from "./pages/SymbolicDisclaimerPage";
 import { DataDeletionPolicyPage } from "./pages/DataDeletionPolicyPage";
 import { CalibrationPage } from "./pages/CalibrationPage";
+import { ConstellationVaultPage } from "./pages/ConstellationVaultPage";
 import { clearSession, getUserId, setSession } from "./lib/session";
 import { api } from "./lib/api";
 
@@ -123,6 +124,7 @@ function AppShell() {
         <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/privacy-memory" element={<PrivacyPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/vault" element={<ConstellationVaultPage />} />
         <Route path="/support" element={<SupportPage />} />
         <Route path="/ops-readiness" element={<OpsReadinessPage />} />
         <Route path="/beta-ops" element={<BetaOpsPage />} />

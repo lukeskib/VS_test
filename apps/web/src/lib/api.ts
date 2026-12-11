@@ -88,6 +88,20 @@ export const api = {
     request("/launch-readiness/gates", { method: "POST", body: JSON.stringify(payload) }),
   listLaunchReadinessGates: (windowDays = 180) => request(`/launch-readiness/gates?windowDays=${windowDays}`),
   launchReadinessSummary: (windowDays = 180) => request(`/launch-readiness/summary?windowDays=${windowDays}`),
+  getActiveCohort: () => request(`/cohorts/active`),
+  browseVaultCards: (activeNode: number) => request(`/vault/cards?activeNode=${activeNode}`),
+  unlockVaultCard: (vaultCardId: string) =>
+    request(`/vault/unlock`, { method: "POST", body: JSON.stringify({ vaultCardId }) }),
+  draftVaultTransmission: (payload: { beliefMapId: string; sovereignActionId: string }) =>
+    request(`/vault/draft`, { method: "POST", body: JSON.stringify(payload) }),
+  publishVaultTransmission: (payload: {
+    beliefMapId: string;
+    sovereignActionId: string;
+    activeNode: number;
+    activeTormentor?: number;
+    cohortId?: string;
+    approveNow?: boolean;
+  }) => request(`/vault/publish`, { method: "POST", body: JSON.stringify(payload) }),
   listActions: () => request(`/actions`),
   updateAction: (actionId: string, status: "pending" | "completed" | "skipped") =>
     request(`/actions/${actionId}`, { method: "PATCH", body: JSON.stringify({ status }) }),

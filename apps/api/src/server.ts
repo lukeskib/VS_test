@@ -8,7 +8,7 @@ import { decryptText, encryptText } from "./crypto.js";
 import { pool } from "./db.js";
 import { logger } from "./logger.js";
 import { classifySafety, tier2CrisisMessage } from "./safety.js";
-import { generateCoachFromLlm } from "./llm.js";
+import { generateCoachFromLlmWithTools } from "./llm.js";
 import { generateManifestationPlan } from "./manifestation.js";
 import { getRitualByKey, ritualLibrary } from "./ritual-library.js";
 import { buildWeeklyRecommendations, toIsoDay } from "./analytics.js";
@@ -27,6 +27,9 @@ import {
   toVectors,
 } from "./vortex.js";
 import type { LensMode, ProgressionState } from "./types.js";
+import { executeAgentTool } from "./agent/toolRouter.js";
+import { anonymizeForVault } from "./services/vault-anonymizer.js";
+import { spendStarForUnlock } from "./services/star-ledger-service.js";
 
 export const app = express();
 const allowedOrigins = env.CLIENT_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean);
@@ -103,6 +106,28 @@ const ManifestationSchema = z.object({
   underlyingFear: z.string().max(500).optional(),
 });
 
+const VaultBrowseQuerySchema = z.object({
+  activeNode: z.coerce.number().int().min(1).max(9),
+});
+
+const VaultUnlockSchema = z.object({
+  vaultCardId: z.uuid(),
+});
+
+const VaultDraftSchema = z.object({
+  beliefMapId: z.uuid(),
+  sovereignActionId: z.uuid(),
+});
+
+const VaultPublishSchema = z.object({
+  beliefMapId: z.uuid(),
+  sovereignActionId: z.uuid(),
+  activeNode: z.number().int().min(1).max(9),
+  activeTormentor: z.number().int().min(10).max(12).optional(),
+  cohortId: z.uuid().optional(),
+  approveNow: z.boolean().default(false),
+});
+
 const MilestoneSchema = z.object({
   title: z.string().min(3).max(200),
   insight: z.string().max(1000).optional(),
@@ -144,6 +169,10 @@ const OPS_CHECK_TYPES = [
   "crisis_resource_review",
   "support_triage_review",
 ] as const;
+
+function isV11Enabled() {
+  return Boolean(env.V1_1_FEATURES_ENABLED);
+}
 
 const LaunchEvidenceLinksSchema = z
   .object({
@@ -756,12 +785,15 @@ app.post("/api/v1/coach/message", coachRateLimiter, async (req, res) => {
     }
 
     const field = computeUserField(user);
-    const output = await generateCoachFromLlm({
-      lensMode: tier === "tier1" ? "grounded" : user.lens_mode,
-      activeNode: field.activeNode,
-      activeTormentor: field.activeTormentor,
-      message: parsed.data.message,
-    });
+    const output = await generateCoachFromLlmWithTools(
+      {
+        lensMode: tier === "tier1" ? "grounded" : user.lens_mode,
+        activeNode: field.activeNode,
+        activeTormentor: field.activeTormentor,
+        message: parsed.data.message,
+      },
+      async (toolName, args) => executeAgentTool(toolName, args, { userId: user.id, db: pool })
+    );
 
     const latestLog = await pool.query<{ id: string }>(
       "SELECT id FROM energy_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1",
@@ -1746,6 +1778,156 @@ app.patch("/api/v1/actions/:id", async (req, res) => {
   } catch (error) {
     logger.error({ error }, "action update failed");
     return res.status(500).json({ error: "Failed to update action" });
+  }
+});
+
+app.get("/api/v1/cohorts/active", async (req, res) => {
+  try {
+    if (!isV11Enabled()) return res.status(404).json({ error: "Feature not enabled" });
+    const user = await requireAuthenticatedUser(req, res);
+    if (!user) return;
+
+    const active = await pool.query<{
+      cohort_id: string;
+      name: string;
+      status: string;
+      chamber_number: number;
+      threshold_goal: string;
+      star_balance: string;
+      start_date: string;
+      end_date: string;
+    }>(
+      `SELECT c.id AS cohort_id,
+              c.name,
+              c.status,
+              cm.chamber_number,
+              cm.threshold_goal,
+              COALESCE(SUM(sl.delta), 0)::text AS star_balance,
+              c.start_date::text,
+              c.end_date::text
+       FROM cohort_memberships cm
+       JOIN cohorts c ON c.id = cm.cohort_id
+       LEFT JOIN star_ledger sl ON sl.user_id = cm.user_id AND (sl.cohort_id = cm.cohort_id OR sl.cohort_id IS NULL)
+       WHERE cm.user_id = $1 AND c.status = 'active'
+       GROUP BY c.id, c.name, c.status, cm.chamber_number, cm.threshold_goal, c.start_date, c.end_date
+       LIMIT 1`,
+      [user.id]
+    );
+
+    if (!active.rows[0]) return res.json({ activeCohort: null });
+    return res.json({
+      activeCohort: {
+        cohortId: active.rows[0].cohort_id,
+        name: active.rows[0].name,
+        status: active.rows[0].status,
+        chamberNumber: active.rows[0].chamber_number,
+        thresholdGoal: active.rows[0].threshold_goal,
+        starBalance: Number(active.rows[0].star_balance),
+        startDate: active.rows[0].start_date,
+        endDate: active.rows[0].end_date,
+      },
+    });
+  } catch (error) {
+    requestLogger(req).error({ error }, "active cohort lookup failed");
+    return res.status(500).json({ error: "Failed to load active cohort" });
+  }
+});
+
+app.get("/api/v1/vault/cards", async (req, res) => {
+  try {
+    if (!isV11Enabled()) return res.status(404).json({ error: "Feature not enabled" });
+    const parsed = VaultBrowseQuerySchema.safeParse(req.query);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    const user = await requireAuthenticatedUser(req, res);
+    if (!user) return;
+
+    const cards = await executeAgentTool(
+      "browse_constellation_vault",
+      { active_node: parsed.data.activeNode },
+      { userId: user.id, db: pool }
+    );
+    return res.json(cards);
+  } catch (error) {
+    requestLogger(req).error({ error }, "vault browse failed");
+    return res.status(500).json({ error: "Failed to browse vault" });
+  }
+});
+
+app.post("/api/v1/vault/unlock", async (req, res) => {
+  try {
+    if (!isV11Enabled()) return res.status(404).json({ error: "Feature not enabled" });
+    const parsed = VaultUnlockSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    const user = await requireAuthenticatedUser(req, res);
+    if (!user) return;
+
+    const result = await spendStarForUnlock(pool, user.id, parsed.data.vaultCardId);
+    return res.json(result);
+  } catch (error) {
+    requestLogger(req).error({ error }, "vault unlock failed");
+    return res.status(500).json({ error: "Failed to unlock vault transmission" });
+  }
+});
+
+app.post("/api/v1/vault/draft", async (req, res) => {
+  try {
+    if (!isV11Enabled()) return res.status(404).json({ error: "Feature not enabled" });
+    const parsed = VaultDraftSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    const user = await requireAuthenticatedUser(req, res);
+    if (!user) return;
+
+    const preview = await anonymizeForVault(pool, user.id, parsed.data.beliefMapId, parsed.data.sovereignActionId);
+    return res.json({ preview });
+  } catch (error) {
+    requestLogger(req).error({ error }, "vault draft failed");
+    return res.status(500).json({ error: "Failed to draft vault transmission" });
+  }
+});
+
+app.post("/api/v1/vault/publish", async (req, res) => {
+  try {
+    if (!isV11Enabled()) return res.status(404).json({ error: "Feature not enabled" });
+    const parsed = VaultPublishSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    const user = await requireAuthenticatedUser(req, res);
+    if (!user) return;
+
+    const preview = await anonymizeForVault(pool, user.id, parsed.data.beliefMapId, parsed.data.sovereignActionId);
+    const inserted = await pool.query<{ id: string; created_at: string }>(
+      `INSERT INTO constellation_vault (
+         author_user_id, cohort_id, source_belief_map_id, active_node, active_tormentor,
+         anonymized_fear, reframe_statement, action_taken, is_approved
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id, created_at::text`,
+      [
+        user.id,
+        parsed.data.cohortId ?? null,
+        parsed.data.beliefMapId,
+        parsed.data.activeNode,
+        parsed.data.activeTormentor ?? null,
+        preview.anonymized_fear,
+        preview.reframe_statement,
+        preview.action_taken,
+        parsed.data.approveNow,
+      ]
+    );
+
+    await pool.query(
+      `INSERT INTO star_ledger (user_id, cohort_id, delta, reason, reference_id)
+       VALUES ($1, $2, 1, 'card_published', $3)`,
+      [user.id, parsed.data.cohortId ?? null, inserted.rows[0].id]
+    );
+
+    return res.status(201).json({
+      cardId: inserted.rows[0].id,
+      createdAt: inserted.rows[0].created_at,
+      approved: parsed.data.approveNow,
+    });
+  } catch (error) {
+    requestLogger(req).error({ error }, "vault publish failed");
+    return res.status(500).json({ error: "Failed to publish vault transmission" });
   }
 });
 

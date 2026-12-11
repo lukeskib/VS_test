@@ -536,6 +536,7 @@ export function TodayPage() {
         <Link to="/milestones">Milestone archive</Link>
         <Link to="/weekly-review">Weekly review</Link>
         <Link to="/analytics">Analytics dashboard</Link>
+        <Link to="/vault">Constellation vault</Link>
         <Link to="/settings">Settings</Link>
         <Link to="/privacy-memory">Privacy & memory vault</Link>
       </nav>
