@@ -1,9 +1,12 @@
 import { clearSession, getSessionToken } from "./session";
-import { resolveApiBaseUrl } from "./api-base";
+import { getApiConfigurationError, resolveApiBaseUrl } from "./api-base";
 
-const API_BASE = resolveApiBaseUrl(
+const RUNTIME_LOCATION = typeof window !== "undefined" ? window.location : undefined;
+const API_BASE = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL, RUNTIME_LOCATION);
+export const API_CONFIGURATION_ERROR = getApiConfigurationError(
   import.meta.env.VITE_API_BASE_URL,
-  typeof window !== "undefined" ? window.location : undefined,
+  RUNTIME_LOCATION,
+  !import.meta.env.DEV,
 );
 
 export class ApiError extends Error {
@@ -19,6 +22,10 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (API_CONFIGURATION_ERROR) {
+    throw new ApiError(API_CONFIGURATION_ERROR, 0, "API_CONFIGURATION_ERROR");
+  }
+
   const sessionToken = getSessionToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,

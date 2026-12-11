@@ -44,4 +44,23 @@ const EnvSchema = z.object({
     .transform((value) => value === "1" || value?.toLowerCase() === "true"),
 });
 
-export const env = EnvSchema.parse(process.env);
+export function parseEnvironment(source: NodeJS.ProcessEnv = process.env) {
+  const cloudRequired = ["DATABASE_URL", "APP_ENCRYPTION_KEY", "CLIENT_ORIGIN"] as const;
+  if (source.VERCEL === "1" || source.NODE_ENV === "production") {
+    const missing = cloudRequired.filter((name) => !source[name]?.trim());
+    if (missing.length > 0) {
+      throw new Error(`Missing required deployment environment variables: ${missing.join(", ")}.`);
+    }
+  }
+
+  const parsed = EnvSchema.safeParse(source);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join(".") || "environment"}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Invalid environment configuration: ${details}`);
+  }
+  return parsed.data;
+}
+
+export const env = parseEnvironment(process.env);

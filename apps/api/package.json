@@ -9,7 +9,7 @@
     "start": "node server.js",
     "migrate": "tsx src/scripts/migrate.ts",
     "set-password": "tsx src/scripts/set-password.ts",
-    "test": "tsx --test src/analytics.test.ts src/safety.test.ts src/rate-limit.test.ts src/moderation.test.ts src/crypto.test.ts src/auth.integration.test.ts src/checkin-fallback.integration.test.ts src/v1_1.integration.test.ts"
+    "test": "tsx --test src/analytics.test.ts src/safety.test.ts src/rate-limit.test.ts src/moderation.test.ts src/crypto.test.ts src/config.test.ts src/auth.integration.test.ts src/checkin-fallback.integration.test.ts src/v1_1.integration.test.ts"
   },
   "keywords": [],
   "author": "",

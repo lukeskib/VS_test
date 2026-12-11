@@ -96,10 +96,11 @@ Optional moderation adapter:
 - `CLIENT_ORIGIN` (supports one or more comma-separated origins for deployed web clients)
 
 Web runtime:
-- `VITE_API_BASE_URL` (default `http://localhost:8080/api/v1`)
-  - If unset, web now auto-resolves API base:
+- `VITE_API_BASE_URL`
+  - Required for preview/production: use the standalone API origin plus `/api/v1`.
+  - If unset:
     - local browser hosts (`localhost`, `127.0.0.1`, `::1`) -> `http://localhost:8080/api/v1`
-    - non-local hosts (preview/production) -> `<current-origin>/api/v1`
+    - preview/production displays an explicit configuration error and blocks API requests instead of POSTing to the static Web host.
 
 Rate limiting:
 - `RATE_LIMIT_WINDOW_MS`
@@ -155,9 +156,25 @@ Use separate Vercel projects for web and API (do not use the repository-root Ver
 3. Deploy the API, run/apply migrations, then deploy the web app.
 4. Open the web preview URL and create an account or sign in.
 
-The API project uses an explicit function entry at `apps/api/api/[...route].js` and includes the generated `dist/server.bundle.cjs` artifact. Keeping the projects separate avoids `/var/task/server.js` dependency-resolution failures seen in the Vercel Services monorepo path.
+Current production values:
+- Web origin: `https://vs-test-web.vercel.app`
+- API origin: `https://vs-test-api.vercel.app`
+- Web `VITE_API_BASE_URL`: `https://vs-test-api.vercel.app/api/v1`
+- API `CLIENT_ORIGIN`: `https://vs-test-web.vercel.app`
+
+`VITE_API_BASE_URL` is injected at Web build time. After adding or changing it, redeploy the Web project.
+
+The API project uses Vercel's Express framework entrypoint detection from `apps/api/src/server.ts`/`apps/api/server.js`; it does not depend on a legacy `api/[...route].js` function. `CLIENT_ORIGIN` values are normalized to ignore a harmless trailing slash so the browser's exact origin is accepted by CORS. Keeping the projects separate avoids the Vercel Services monorepo packaging path.
 
 If a deployment reports `[MISSING_SERVICES]`, it is still using a project configured as the `Services` framework. Repository config cannot remove that persisted dashboard preset. Change the API project's preset to `Express` (and the Web project's preset to `Vite`) under **Settings → General**, then trigger a fresh deployment. Do not set a repository root directory or restore the removed root-level `vercel.json` for either split project.
+
+Before account-creation smoke testing, apply migrations `001` through `013` to the production database. Vercel deployment does not automatically run this repository's migration script.
+
+Deployment smoke checks:
+1. `GET https://vs-test-api.vercel.app/health` → HTTP 200.
+2. Browser Network tab: onboarding request URL begins with `https://vs-test-api.vercel.app/api/v1/`.
+3. `OPTIONS` and `POST` for onboarding receive Express/CORS responses, not a static-host 405.
+4. Account creation returns HTTP 201 and a session token.
 
 ### Support-assisted password setup for legacy beta accounts
 

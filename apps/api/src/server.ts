@@ -32,7 +32,9 @@ import { anonymizeForVault } from "./services/vault-anonymizer.js";
 import { spendStarForUnlock } from "./services/star-ledger-service.js";
 
 export const app = express();
-const allowedOrigins = env.CLIENT_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean);
+const allowedOrigins = env.CLIENT_ORIGIN.split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 app.use(helmet());
 app.use(cors({ origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins }));
 app.use(express.json());
@@ -506,7 +508,43 @@ function computeUserField(user: UserRow, emotionalIntensity?: number) {
   return computeFieldReading(current, natal, emotionalIntensity);
 }
 
-app.get("/health", (_req, res) => res.json({ ok: true }));
+app.get("/health", async (req, res) => {
+  try {
+    const readiness = await pool.query<{
+      database_connected: boolean;
+      users_table_ready: boolean;
+      auth_sessions_table_ready: boolean;
+      password_schema_ready: boolean;
+    }>(
+      `SELECT
+         TRUE AS database_connected,
+         to_regclass('public.users') IS NOT NULL AS users_table_ready,
+         to_regclass('public.auth_sessions') IS NOT NULL AS auth_sessions_table_ready,
+         EXISTS (
+           SELECT 1
+           FROM information_schema.columns
+           WHERE table_schema = 'public'
+             AND table_name = 'users'
+             AND column_name = 'password_verifier'
+         ) AS password_schema_ready`
+    );
+    const state = readiness.rows[0];
+    const ready = Boolean(state?.users_table_ready && state?.auth_sessions_table_ready && state?.password_schema_ready);
+
+    return res.status(ready ? 200 : 503).json({
+      ok: ready,
+      database: "connected",
+      schema: ready ? "ready" : "migrations_required",
+    });
+  } catch (error) {
+    requestLogger(req).error({ error }, "health database check failed");
+    return res.status(503).json({
+      ok: false,
+      database: "unavailable",
+      schema: "unknown",
+    });
+  }
+});
 
 app.get("/api/v1/ops/moderation-status", async (req, res) => {
   try {
@@ -2530,4 +2568,6 @@ if (process.env.PSIRUK_DISABLE_LISTEN !== "1" && process.env.VERCEL !== "1") {
     maintenanceTimer.unref();
   });
 }
+
+export default app;
 

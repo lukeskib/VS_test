@@ -16,6 +16,11 @@ test("auth session lifecycle for protected routes", async () => {
   let userId = "";
 
   try {
+    const health = await request(app).get("/health");
+    assert.equal(health.status, 200);
+    assert.equal(health.body.ok, true);
+    assert.equal(health.body.schema, "ready");
+
     const onboarding = await request(app).post("/api/v1/onboarding").send({
       email,
       password: "correct-horse-battery",

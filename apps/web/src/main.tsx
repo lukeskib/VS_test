@@ -24,7 +24,7 @@ import { DataDeletionPolicyPage } from "./pages/DataDeletionPolicyPage";
 import { CalibrationPage } from "./pages/CalibrationPage";
 import { ConstellationVaultPage } from "./pages/ConstellationVaultPage";
 import { clearSession, getUserId, setSession } from "./lib/session";
-import { api } from "./lib/api";
+import { api, API_CONFIGURATION_ERROR } from "./lib/api";
 
 const queryClient = new QueryClient();
 const SESSION_REFRESH_THRESHOLD_MS = 24 * 60 * 60 * 1000;
@@ -39,6 +39,8 @@ function AppShell() {
   const [sessionStatus, setSessionStatus] = useState("");
 
   useEffect(() => {
+    if (API_CONFIGURATION_ERROR) return;
+
     if (!canShowLogout) {
       setSessionExpiry(null);
       setSessionStatus("");
@@ -111,6 +113,11 @@ function AppShell() {
           </nav>
         )}
       </header>
+      {API_CONFIGURATION_ERROR && (
+        <p className="error" role="alert">
+          {API_CONFIGURATION_ERROR}
+        </p>
+      )}
       <Routes>
         <Route path="/" element={<Navigate to="/onboarding" replace />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
