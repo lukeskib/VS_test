@@ -18,7 +18,13 @@ const EnvSchema = z.object({
     .min(32)
     .default("dev-only-key-change-me-32-bytes-minimum"),
   CLIENT_ORIGIN: z.string().default("http://localhost:5173"),
-  DATABASE_URL: z.string().min(1),
+  DATABASE_URL: z.string().min(1).transform((value) => {
+    const url = new URL(value);
+    if (["require", "prefer", "verify-ca"].includes(url.searchParams.get("sslmode") ?? "")) {
+      url.searchParams.set("sslmode", "verify-full");
+    }
+    return url.toString();
+  }),
   LLM_BASE_URL: z.string().default("http://localhost:11434/v1"),
   LLM_API_KEY: z.string().default("ollama"),
   LLM_MODEL: z.string().default("llama3.1"),
