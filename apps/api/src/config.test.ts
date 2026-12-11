@@ -21,3 +21,15 @@ test("deployment config accepts the required production variables", () => {
   assert.equal(parsed.CLIENT_ORIGIN, "https://app.example.com");
   assert.equal(parsed.V1_1_FEATURES_ENABLED, false);
 });
+
+test("deployment config rejects localhost database URLs", () => {
+  assert.throws(
+    () => parseEnvironment({
+      VERCEL: "1",
+      DATABASE_URL: "postgresql://user:password@localhost:5432/app",
+      APP_ENCRYPTION_KEY: "a-stable-production-key-at-least-32-characters",
+      CLIENT_ORIGIN: "https://app.example.com",
+    }),
+    /cloud-accessible database host/,
+  );
+});

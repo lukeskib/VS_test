@@ -51,6 +51,24 @@ export function parseEnvironment(source: NodeJS.ProcessEnv = process.env) {
     if (missing.length > 0) {
       throw new Error(`Missing required deployment environment variables: ${missing.join(", ")}.`);
     }
+
+    try {
+      const databaseUrl = new URL(source.DATABASE_URL as string);
+      if (databaseUrl.protocol !== "postgres:" && databaseUrl.protocol !== "postgresql:") {
+        throw new Error(`Expected a PostgreSQL DATABASE_URL, received protocol "${databaseUrl.protocol}".`);
+      }
+      if (["localhost", "127.0.0.1", "::1"].includes(databaseUrl.hostname)) {
+        throw new Error("Production DATABASE_URL must reference a cloud-accessible database host, not localhost.");
+      }
+    } catch (error) {
+      if (error instanceof Error && (
+        error.message.startsWith("Expected a PostgreSQL") ||
+        error.message.startsWith("Production DATABASE_URL")
+      )) {
+        throw error;
+      }
+      throw new Error("DATABASE_URL is not a valid PostgreSQL connection URL.");
+    }
   }
 
   const parsed = EnvSchema.safeParse(source);

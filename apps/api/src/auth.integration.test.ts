@@ -21,6 +21,13 @@ test("auth session lifecycle for protected routes", async () => {
     assert.equal(health.body.ok, true);
     assert.equal(health.body.schema, "ready");
 
+    const invalidJson = await request(app)
+      .post("/api/v1/onboarding")
+      .set("Content-Type", "application/json")
+      .send("{bad");
+    assert.equal(invalidJson.status, 400);
+    assert.equal(invalidJson.body.code, "INVALID_JSON");
+
     const onboarding = await request(app).post("/api/v1/onboarding").send({
       email,
       password: "correct-horse-battery",

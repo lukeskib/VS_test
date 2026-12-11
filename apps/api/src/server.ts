@@ -38,6 +38,22 @@ const allowedOrigins = env.CLIENT_ORIGIN.split(",")
 app.use(helmet());
 app.use(cors({ origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins }));
 app.use(express.json());
+app.use((error: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    error.type === "entity.parse.failed"
+  ) {
+    requestLogger(req).warn({ code: "INVALID_JSON" }, "request body contained invalid JSON");
+    return res.status(400).json({
+      error: "Request body must be valid JSON.",
+      code: "INVALID_JSON",
+      requestId: req.requestId ?? "unknown",
+    });
+  }
+  return next(error);
+});
 app.use("/api/v1", createRateLimiter(env.RATE_LIMIT_MAX_REQUESTS, env.RATE_LIMIT_WINDOW_MS));
 app.use((req, res, next) => {
   const incomingRequestId = req.headers["x-request-id"];
