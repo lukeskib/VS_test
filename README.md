@@ -139,17 +139,25 @@ Rate limiting:
 ## Share with external testers (preview/staging link)
 Use separate Vercel projects for web and API (do not use the repository-root Vercel Services shape):
 
-1. Create the API project with Root Directory `apps/api`, then set:
+1. In the Vercel dashboard, create the API project (or edit the existing project):
+   - Open **Settings → General**
+   - Change **Framework Preset** from `Services` to `Express`
+   - Set **Root Directory** to `apps/api`
+   - Save both settings
    - `DATABASE_URL`
    - `APP_ENCRYPTION_KEY`
    - `CLIENT_ORIGIN=https://<your-web-preview-domain>`
    - Optional moderation env vars (`MODERATION_BASE_URL`, `MODERATION_API_KEY`, etc.)
-2. Create the web project with Root Directory `apps/web`, then set:
+2. Create or edit the Web project:
+   - Framework Preset: `Vite`
+   - Root Directory: `apps/web`
    - `VITE_API_BASE_URL=https://<your-api-domain>/api/v1`
 3. Deploy the API, run/apply migrations, then deploy the web app.
 4. Open the web preview URL and create an account or sign in.
 
 The API project uses an explicit function entry at `apps/api/api/[...route].js` and includes the generated `dist/server.bundle.cjs` artifact. Keeping the projects separate avoids `/var/task/server.js` dependency-resolution failures seen in the Vercel Services monorepo path.
+
+If a deployment reports `[MISSING_SERVICES]`, it is still using a project configured as the `Services` framework. Repository config cannot remove that persisted dashboard preset. Change the API project's preset to `Express` (and the Web project's preset to `Vite`) under **Settings → General**, then trigger a fresh deployment. Do not set a repository root directory or restore the removed root-level `vercel.json` for either split project.
 
 ### Support-assisted password setup for legacy beta accounts
 
