@@ -93,7 +93,10 @@ Optional moderation adapter:
 - `MODERATION_HEALTH_URL` (optional health endpoint; defaults to `<MODERATION_BASE_URL>/health`)
 - `MODERATION_HEALTH_INTERVAL_MS` (periodic provider health check interval; default `300000`)
 - `CRISIS_DEFAULT_REGION` (2-letter region code used when language/override is unavailable)
-- `CLIENT_ORIGIN` (supports one or more comma-separated origins for deployed web clients)
+- `CLIENT_ORIGIN` (supports one or more comma-separated exact origins or project-scoped wildcard patterns)
+  - Example for Vercel production + this project's preview aliases:
+    - `https://vs-test-web.vercel.app,https://vs-test-*-psiruks-projects.vercel.app`
+  - Wildcards are literal host-patterns only; avoid broad values such as `https://*.vercel.app`.
 
 Web runtime:
 - `VITE_API_BASE_URL`

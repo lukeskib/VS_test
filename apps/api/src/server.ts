@@ -30,13 +30,22 @@ import type { LensMode, ProgressionState } from "./types.js";
 import { executeAgentTool } from "./agent/toolRouter.js";
 import { anonymizeForVault } from "./services/vault-anonymizer.js";
 import { spendStarForUnlock } from "./services/star-ledger-service.js";
+import { isOriginAllowed, normalizeOriginPattern } from "./cors.js";
 
 export const app = express();
 const allowedOrigins = env.CLIENT_ORIGIN.split(",")
-  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .map(normalizeOriginPattern)
   .filter(Boolean);
 app.use(helmet());
-app.use(cors({ origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins }));
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || isOriginAllowed(origin, allowedOrigins)) {
+      callback(null, true);
+      return;
+    }
+    callback(new Error("Origin is not allowed by CORS"));
+  },
+}));
 app.use(express.json());
 app.use((error: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (
