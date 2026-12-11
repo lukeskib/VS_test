@@ -173,13 +173,13 @@ export function OnboardingPage() {
             />
           </label>
           <label>
-            Password (10 characters or more)
+            Password (9 characters or more)
             <input
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               type="password"
               autoComplete="new-password"
-              minLength={10}
+              minLength={9}
               maxLength={128}
               required
             />

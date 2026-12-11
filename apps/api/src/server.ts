@@ -88,7 +88,7 @@ const authRateLimiter = createRateLimiter(env.RATE_LIMIT_AUTH_MAX_REQUESTS, env.
 const OnboardingSchema = z
   .object({
     email: z.email(),
-    password: z.string().min(10).max(128),
+    password: z.string().min(9).max(128),
     lensMode: z.enum(["grounded", "esoteric"]).default("grounded"),
     progressionState: z.enum(["stray_cat", "observer", "sovereign_architect"]).default("stray_cat"),
     memoryOptIn: z.boolean(),

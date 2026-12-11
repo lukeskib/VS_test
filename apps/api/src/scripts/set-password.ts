@@ -4,13 +4,13 @@ import { pool } from "../db.js";
 
 const ResetSchema = z.object({
   RESET_EMAIL: z.string().email(),
-  RESET_PASSWORD: z.string().min(10).max(128),
+  RESET_PASSWORD: z.string().min(9).max(128),
 });
 
 async function run() {
   const parsed = ResetSchema.safeParse(process.env);
   if (!parsed.success) {
-    throw new Error("Set RESET_EMAIL and a RESET_PASSWORD of at least 10 characters.");
+    throw new Error("Set RESET_EMAIL and a RESET_PASSWORD of at least 9 characters.");
   }
 
   const verifier = await createPasswordVerifier(parsed.data.RESET_PASSWORD);
