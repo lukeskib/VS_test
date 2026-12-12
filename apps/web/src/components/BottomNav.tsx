@@ -1,6 +1,6 @@
 import React from "react";
 
-export type AppRoute = "/today" | "/coach" | "/ritual" | "/sanctuary" | "/privacy-memory";
+export type AppRoute = "/today" | "/coach" | "/ritual" | "/sanctuary" | "/vault";
 
 interface BottomNavProps {
   currentRoute: AppRoute;
@@ -12,7 +12,7 @@ const NAV_ITEMS: { route: AppRoute; label: string; icon: string }[] = [
   { route: "/coach", label: "Coach", icon: "forum" },
   { route: "/ritual", label: "Ritual", icon: "motion_photos_on" },
   { route: "/sanctuary", label: "Sanctuary", icon: "workspaces" },
-  { route: "/privacy-memory", label: "Vault", icon: "shield_lock" },
+  { route: "/vault", label: "Vault", icon: "shield_lock" },
 ];
 
 export const BottomNav: React.FC<BottomNavProps> = ({ currentRoute, onNavigate }) => {

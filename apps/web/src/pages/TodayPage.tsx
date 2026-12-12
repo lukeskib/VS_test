@@ -239,14 +239,14 @@ export function TodayPage() {
       const message = `${reflection.deepCoachInvocation}\n\n${buildCoachMessageWithThreshold(coachInput, calibrationContext)}`;
       const response = (await api.coachMessage({ message })) as {
         response: string;
+        reply?: string;
         coachMode?: "fallback" | "provider";
+        degradedDepth?: boolean;
       };
-      setCoachResponse(response.response);
-      if (response.coachMode === "fallback") {
-        const looksDegraded = response.response.toLowerCase().includes("close the app");
-        if (looksDegraded) {
-          setCoachModeNotice("Coach is in resilient safety mode with reduced depth. You can continue, but responses may be brief.");
-        }
+      const coachReply = response.reply ?? response.response;
+      setCoachResponse(coachReply);
+      if (response.coachMode === "fallback" && response.degradedDepth === true) {
+        setCoachModeNotice("Coach is in resilient safety mode with reduced depth. You can continue, but responses may be brief.");
       }
       await loadActions();
       markCompleted(2);

@@ -16,7 +16,10 @@ export interface RitualTriggerPayload {
 
 interface CrisisPayload {
   severity: "tier_1_distress" | "tier_2_crisis";
-  resources: { us_primary: string; international: string };
+  resources: {
+    us_primary: string;
+    international: string;
+  };
 }
 
 interface CoachMessage {
@@ -44,9 +47,37 @@ const INITIAL_MESSAGES: CoachMessage[] = [
       "You checked in with moderate energy and a guarded tone. Notice what is sitting beneath the hesitation right now—without trying to fix it yet. What is the one decision you are postponing?",
     timestamp: "09:14",
   },
+  {
+    id: "m-2",
+    role: "user",
+    content:
+      "I keep putting off sending the boundary note on the retainer scope because I'm worried they'll pull back if I'm too direct.",
+    timestamp: "09:15",
+  },
+  {
+    id: "m-3",
+    role: "coach",
+    content:
+      "That is protective delay—treating clarity as a threat to connection. Notice the difference between the emotion (fear of friction) and the story ('directness costs me security'). Let's anchor the reframe before you act.",
+    timestamp: "09:16",
+    beliefReframe: {
+      limiting_belief: "If I state my scope clearly, I will lose the relationship.",
+      reframed_truth: "Clear boundaries filter for alignment and protect my best work.",
+      identity_statement: "I communicate cleanly from grounded certainty, not urgency.",
+    },
+    ritualTrigger: {
+      ritual_type: "worst_case_best_case_reset",
+      focus_intention: "I release the need to shrink my voice to keep a fragile peace.",
+    },
+  },
 ];
 
-export const AlchemyCoach: React.FC<AlchemyCoachProps> = ({ lensMode = "grounded", activeNode = 4, onLaunchRitual, onNavigate }) => {
+export const AlchemyCoach: React.FC<AlchemyCoachProps> = ({
+  lensMode = "grounded",
+  activeNode = 4,
+  onLaunchRitual,
+  onNavigate,
+}) => {
   const [messages, setMessages] = useState<CoachMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState<string>("");
   const [isSending, setIsSending] = useState<boolean>(false);
@@ -115,7 +146,10 @@ export const AlchemyCoach: React.FC<AlchemyCoachProps> = ({ lensMode = "grounded
           beliefReframe: data.belief_reframe ?? undefined,
           ritualTrigger:
             data.ui_action === "OPEN_RITUAL_CARD"
-              ? { ritual_type: data.ritual_type ?? "worst_case_best_case_reset", focus_intention: data.focus_intention ?? "" }
+              ? {
+                  ritual_type: data.ritual_type ?? "worst_case_best_case_reset",
+                  focus_intention: data.focus_intention ?? "",
+                }
               : undefined,
         },
       ]);
@@ -139,10 +173,19 @@ export const AlchemyCoach: React.FC<AlchemyCoachProps> = ({ lensMode = "grounded
     <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-deep-obsidian text-warm-cream font-body antialiased relative">
       <header className="sticky top-0 z-20 bg-deep-obsidian border-b border-brushed-gold/25 px-page-margin py-3 flex items-center justify-between gap-gutter-sm">
         <div className="flex items-center gap-gutter-xs min-w-0">
+          <svg className="w-4 h-4 text-brushed-gold shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.2" />
+            <path
+              d="M12 3L14.2 9.8L21 12L14.2 14.2L12 21L9.8 14.2L3 12L9.8 9.8L12 3Z"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+          </svg>
           <span className="font-headline text-title-lg text-warm-cream tracking-tight whitespace-nowrap">
             {lensMode === "esoteric" ? "Alchemy Coach" : "Reflection Coach"}
           </span>
         </div>
+
         <div className="flex items-center gap-gutter-sm shrink-0">
           <span className="font-mono text-mono-sm text-muted-warm-gray tabular-nums">
             {copy.nodePrefix} {paddedNode}
@@ -168,49 +211,85 @@ export const AlchemyCoach: React.FC<AlchemyCoachProps> = ({ lensMode = "grounded
         )}
         {messages.map((msg) => (
           <div key={msg.id} className="flex flex-col gap-gutter-md">
-            <article
-              className={
-                msg.role === "coach"
-                  ? "w-full bg-charcoal-surface border border-brushed-gold/25 border-l-2 border-l-brushed-gold rounded-md p-page-margin flex flex-col gap-gutter-sm"
-                  : "w-full bg-surface-container-low border border-brushed-gold/15 rounded-md p-gutter-md flex flex-col gap-gutter-xs"
-              }
-            >
-              <header className="flex items-center justify-between">
-                <span className="font-mono text-mono-sm text-muted-warm-gray uppercase">{msg.role === "coach" ? "Coach" : "You"}</span>
-                <span className="font-mono text-mono-sm text-muted-warm-gray tabular-nums">{msg.timestamp}</span>
-              </header>
-              <p className="font-body text-body-md text-warm-cream text-pretty">{msg.content}</p>
-            </article>
+            {msg.role === "coach" ? (
+              <article className="w-full bg-charcoal-surface border border-brushed-gold/25 border-l-2 border-l-brushed-gold rounded-md p-page-margin flex flex-col gap-gutter-sm">
+                <header className="flex items-center justify-between">
+                  <span className="font-mono text-mono-sm text-muted-warm-gray uppercase">Coach</span>
+                  <span className="font-mono text-mono-sm text-muted-warm-gray tabular-nums">{msg.timestamp}</span>
+                </header>
+                <p className="font-body text-body-lg text-warm-cream text-pretty">{msg.content}</p>
+              </article>
+            ) : (
+              <article className="w-full bg-surface-container-low border border-brushed-gold/15 rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+                <header className="flex items-center justify-between">
+                  <span className="font-mono text-mono-sm text-muted-warm-gray uppercase">You</span>
+                  <span className="font-mono text-mono-sm text-muted-warm-gray tabular-nums">{msg.timestamp}</span>
+                </header>
+                <p className="font-body text-body-md text-warm-cream text-pretty">{msg.content}</p>
+              </article>
+            )}
+
             {msg.beliefReframe && (
               <section className="bg-charcoal-surface border border-brushed-gold/50 rounded-md p-page-margin flex flex-col gap-gutter-md">
-                <span className="font-label text-label-sm text-muted-warm-gray">Old Story</span>
-                <p className="font-body text-body-md text-muted-warm-gray text-pretty">{msg.beliefReframe.limiting_belief}</p>
-                <span className="font-label text-label-sm text-muted-warm-gray">Higher Truth</span>
-                <p className="font-body text-body-md text-warm-cream text-pretty">{msg.beliefReframe.reframed_truth}</p>
-                <span className="font-label text-label-sm text-muted-warm-gray">{copy.identityLabel}</span>
-                <p className="font-display text-headline-md text-warm-cream text-balance">“{msg.beliefReframe.identity_statement}”</p>
+                <header className="flex items-center justify-between">
+                  <span className="font-mono text-mono-sm text-muted-warm-gray uppercase">Belief Reframe</span>
+                  <span className="text-brushed-gold text-label-md">✦</span>
+                </header>
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-sm text-muted-warm-gray">Old Story</span>
+                  <p className="font-body text-body-md text-muted-warm-gray text-pretty">{msg.beliefReframe.limiting_belief}</p>
+                </div>
+                <div className="h-px bg-brushed-gold/25" />
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-sm text-muted-warm-gray">Higher Truth</span>
+                  <p className="font-body text-body-md text-warm-cream text-pretty">{msg.beliefReframe.reframed_truth}</p>
+                </div>
+                <div className="h-px bg-brushed-gold/25" />
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-sm text-muted-warm-gray">{copy.identityLabel}</span>
+                  <p className="font-display text-headline-md text-warm-cream text-balance">“{msg.beliefReframe.identity_statement}”</p>
+                </div>
               </section>
             )}
+
             {msg.ritualTrigger && (
               <button
                 type="button"
                 onClick={() => {
-                  onLaunchRitual?.(msg.ritualTrigger as RitualTriggerPayload);
+                  onLaunchRitual?.(msg.ritualTrigger);
                   onNavigate?.("/ritual");
                 }}
                 className="w-full bg-surface-container-high border border-brushed-gold/40 rounded-md p-gutter-md flex items-center justify-between gap-gutter-md text-left hover:border-brushed-gold transition-colors duration-state-change"
               >
-                <span className="font-headline text-title-lg text-warm-cream">Guided Ritual • 5 Min</span>
-                <span className="material-symbols-outlined text-title-lg text-brushed-gold">play_arrow</span>
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-mono text-mono-sm text-muted-warm-gray uppercase">Guided Ritual • 5 Min</span>
+                  <span className="font-headline text-title-lg text-warm-cream">Worst-Case Release / Best-Case Embodiment</span>
+                </div>
+                <span className="w-10 h-10 rounded-full bg-brushed-gold text-on-primary inline-flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-title-lg" aria-hidden="true">
+                    play_arrow
+                  </span>
+                </span>
               </button>
             )}
+
             {msg.crisis && (
               <section className="bg-error-container border border-error rounded-md p-page-margin flex flex-col gap-gutter-md">
                 <h2 className="font-headline text-headline-md text-on-error-container">Immediate Support Resources</h2>
                 <p className="font-body text-body-md text-on-error-container">{msg.crisis.resources.us_primary}</p>
-                <a href="tel:988" className="w-full inline-flex items-center justify-center py-3 rounded bg-error text-on-error font-label text-label-lg">
-                  Call or Text 988 (US &amp; Canada)
-                </a>
+                <div className="flex flex-col gap-gutter-sm">
+                  <a href="tel:988" className="w-full inline-flex items-center justify-center py-3 rounded bg-error text-on-error font-label text-label-lg">
+                    Call or Text 988 (US &amp; Canada)
+                  </a>
+                  <a
+                    href={msg.crisis.resources.international}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center py-2.5 rounded border border-on-error-container/40 text-on-error-container font-label text-label-md"
+                  >
+                    Find International Helplines
+                  </a>
+                </div>
               </section>
             )}
           </div>
@@ -249,12 +328,26 @@ export const AlchemyCoach: React.FC<AlchemyCoachProps> = ({ lensMode = "grounded
             <p className="font-body text-body-md text-muted-warm-gray">
               This app is a reflective tool, not medical or psychological care. If you are in acute distress, reach out to a live human right now.
             </p>
-            <a href="tel:988" className="w-full inline-flex items-center justify-center py-2.5 rounded bg-brushed-gold text-on-primary font-label text-label-md">
-              Call or Text 988 (US / Canada)
-            </a>
-            <button type="button" onClick={() => setShowSupportModal(false)} className="w-full py-2 font-label text-label-md text-muted-warm-gray hover:text-warm-cream">
-              Close
-            </button>
+            <div className="flex flex-col gap-gutter-sm">
+              <a href="tel:988" className="w-full inline-flex items-center justify-center py-2.5 rounded bg-brushed-gold text-on-primary font-label text-label-md">
+                Call or Text 988 (US / Canada)
+              </a>
+              <a
+                href="https://findahelpline.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center py-2.5 rounded border border-brushed-gold/25 text-warm-cream font-label text-label-md"
+              >
+                International Helplines
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowSupportModal(false)}
+                className="w-full py-2 font-label text-label-md text-muted-warm-gray hover:text-warm-cream"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

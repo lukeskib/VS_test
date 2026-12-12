@@ -102,6 +102,8 @@ export const api = {
   launchReadinessSummary: (windowDays = 180) => request(`/launch-readiness/summary?windowDays=${windowDays}`),
   getActiveCohort: () => request(`/cohorts/active`),
   browseVaultCards: (activeNode: number) => request(`/vault/cards?activeNode=${activeNode}`),
+  browseVaultCardsFlexible: (activeNode?: number) =>
+    request(`/vault/cards${typeof activeNode === "number" ? `?activeNode=${activeNode}` : ""}`),
   unlockVaultCard: (vaultCardId: string) =>
     request(`/vault/unlock`, { method: "POST", body: JSON.stringify({ vaultCardId }) }),
   draftVaultTransmission: (payload: { beliefMapId: string; sovereignActionId: string }) =>
@@ -123,8 +125,11 @@ export const api = {
   startRitual: (ritualKey: string, payload: { intent?: string } = {}) =>
     request(`/rituals/library/${ritualKey}/start`, { method: "POST", body: JSON.stringify(payload) }),
   getMemory: () => request(`/privacy/memory`),
+  deleteMemoryTheme: (themeId: string) => request(`/privacy/memory/themes/${themeId}`, { method: "DELETE" }),
   updateMemorySettings: (payload: { memoryOptIn?: boolean; lensMode?: "grounded" | "esoteric" }) =>
     request(`/privacy/memory`, { method: "PATCH", body: JSON.stringify(payload) }),
+  updateUserPreferences: (payload: Record<string, unknown>) =>
+    request(`/users/preferences`, { method: "PATCH", body: JSON.stringify(payload) }),
   purgeMemory: () => request(`/privacy/memory`, { method: "DELETE" }),
   completeRitual: (payload: unknown) =>
     request("/rituals/complete", { method: "POST", body: JSON.stringify(payload) }),

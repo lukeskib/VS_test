@@ -38,7 +38,7 @@ const queryClient = new QueryClient();
 const SESSION_REFRESH_THRESHOLD_MS = 24 * 60 * 60 * 1000;
 const SHOW_SESSION_DEBUG_CONTROLS = import.meta.env.DEV || import.meta.env.VITE_SHOW_SESSION_DEBUG === "1";
 const STITCH_ROUTE_PREFIX = "/stitch";
-const STITCH_FLOW_ROUTES: AppRoute[] = ["/today", "/coach", "/ritual", "/sanctuary", "/privacy-memory"];
+const STITCH_FLOW_ROUTES: AppRoute[] = ["/today", "/coach", "/ritual", "/sanctuary", "/vault"];
 
 function AppShell() {
   const location = useLocation();
@@ -215,10 +215,8 @@ function AppShell() {
           }
         />
         <Route path="/stitch/sanctuary" element={<ToroidalSanctuary initialStarBalance={starBalance} lensMode={lensMode} />} />
-        <Route
-          path="/stitch/privacy-memory"
-          element={<PrivacyMemoryVault starBalance={starBalance} initialLensMode={lensMode} onLensChange={setLensMode} />}
-        />
+        <Route path="/stitch/privacy-memory" element={<Navigate to="/stitch/vault" replace />} />
+        <Route path="/stitch/vault" element={<PrivacyMemoryVault starBalance={starBalance} initialLensMode={lensMode} onLensChange={setLensMode} />} />
         <Route path="/rituals" element={<RitualLibraryPage />} />
         <Route path="/meditation" element={<MeditationPage />} />
         <Route path="/manifestation" element={<ManifestationPage />} />

@@ -22,7 +22,7 @@ This repository includes:
   - onboarding, check-ins, coach messaging, actions, weekly review, privacy/memory endpoints
   - analytics summary endpoint (`GET /api/v1/analytics/summary?userId=<uuid>&windowDays=30`)
   - safety gateway with Tier-1/Tier-2 handling
-  - provider-agnostic OpenAI-compatible LLM client (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`)
+  - provider-agnostic OpenAI-compatible LLM router (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, optional `LLM_MODEL_FAST`, `LLM_MODEL_FRONTIER`)
 - `apps/web`: React + TypeScript frontend
   - returning-user sign-in and account creation
   - in-app legal pages (`/legal/terms`, `/legal/privacy`, `/legal/symbolic-disclaimer`, `/legal/data-deletion`)
@@ -84,6 +84,8 @@ LLM:
 - `LLM_BASE_URL`
 - `LLM_API_KEY`
 - `LLM_MODEL`
+- `LLM_MODEL_FAST` (optional override for low-latency chat/tool calls)
+- `LLM_MODEL_FRONTIER` (optional override for higher-capability requests)
 
 Optional moderation adapter:
 - `MODERATION_BASE_URL`
@@ -129,7 +131,7 @@ Rate limiting:
 - Tier-2 crisis output includes US 988, Crisis Text Line (HOME to 741741), and international fallback (`https://findahelpline.com`).
 - Tier-2 crisis output now localizes hotline guidance for `US`, `CA`, `GB`, `AU`, `NZ` based on `x-crisis-region` (if provided) or `Accept-Language`; always includes international fallback (`https://findahelpline.com`).
 - Coach remains available in resilient fallback mode when moderation provider checks fail; safety classification falls back to deterministic keyword logic.
-- `/today` now surfaces a resilient-mode notice when fallback moderation is in effect and keeps the coach flow active.
+- `/today` surfaces a resilient-mode notice only when the coach response explicitly flags degraded depth.
 - Coach endpoint enforces a per-user daily deep-coaching cap and returns a paused closure response with offline actions once the cap is reached.
 - For local development, `MODERATION_POLICY=allow_fallback` is the default and supports deterministic keyword classification without a moderation provider.
 

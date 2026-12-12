@@ -39,6 +39,12 @@ const DEFAULT_FIELD: DailyFieldData = {
     "Solar Gate 04 asks for sovereign will over protective delay. What you postpone in the unseen field echoes louder until you choose.",
 };
 
+const DEFAULT_ACTIONS: SovereignAction[] = [
+  { id: "1", action_text: "Send the clear boundary note on the Q1 retainer scope.", status: "completed" },
+  { id: "2", action_text: "Complete 5-minute Worst-Case Release before opening inbox.", status: "pending" },
+  { id: "3", action_text: "Protect 20 minutes of silent walk without audio input.", status: "pending" },
+];
+
 export const TodayDailyField: React.FC<TodayDailyFieldProps> = ({
   starBalance = 3,
   initialLensMode = "grounded",
@@ -53,11 +59,7 @@ export const TodayDailyField: React.FC<TodayDailyFieldProps> = ({
   const [isSubmittingCheckin, setIsSubmittingCheckin] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [field, setField] = useState<DailyFieldData>(DEFAULT_FIELD);
-  const [actions, setActions] = useState<SovereignAction[]>([
-    { id: "1", action_text: "Send the clear boundary note on the Q1 retainer scope.", status: "completed" },
-    { id: "2", action_text: "Complete 5-minute Worst-Case Release before opening inbox.", status: "pending" },
-    { id: "3", action_text: "Protect 20 minutes of silent walk without audio input.", status: "pending" },
-  ]);
+  const [actions, setActions] = useState<SovereignAction[]>(DEFAULT_ACTIONS);
 
   const copy = LENS_COPY[lensMode];
   const todayLabel = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" })
@@ -78,11 +80,32 @@ export const TodayDailyField: React.FC<TodayDailyFieldProps> = ({
           setField(data.field);
           onActiveNodeChange?.(data.field.active_node);
         }
-        if (Array.isArray(data.actions)) setActions(data.actions);
+        if (Array.isArray(data.actions)) {
+          setActions(data.actions);
+        } else {
+          try {
+            const listed = (await api.listActions()) as Array<{
+              id: string;
+              actionText: string;
+              status: "pending" | "completed" | "skipped";
+            }>;
+            if (active && Array.isArray(listed) && listed.length > 0) {
+              setActions(
+                listed.map((item) => ({
+                  id: item.id,
+                  action_text: item.actionText,
+                  status: item.status,
+                })),
+              );
+            }
+          } catch {
+            // Keep default actions if optional listing fails.
+          }
+        }
         if (data.lens_mode) setLensMode(data.lens_mode);
       } catch (error) {
         if (!active) return;
-        setErrorMessage(error instanceof Error ? error.message : "Unable to load today flow.");
+        setErrorMessage(error instanceof Error ? error.message : "Unable to load daily field.");
       }
     })();
     return () => {
@@ -95,7 +118,7 @@ export const TodayDailyField: React.FC<TodayDailyFieldProps> = ({
     setLensMode(nextLens);
     onLensChange?.(nextLens);
     try {
-      await api.updateMemorySettings({ lensMode: nextLens });
+      await api.updateUserPreferences({ lens_mode: nextLens });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Unable to save lens mode.");
     }
@@ -191,24 +214,42 @@ export const TodayDailyField: React.FC<TodayDailyFieldProps> = ({
             {errorMessage}
           </p>
         )}
+
         <section className="flex flex-col gap-gutter-xs">
           <span className="font-mono text-mono-sm text-muted-warm-gray uppercase">{todayLabel}</span>
           <h1 className="font-display text-display-lg-mobile text-warm-cream text-balance">{lensMode === "esoteric" ? "Daily Field" : "Today"}</h1>
         </section>
 
         <article className="bg-charcoal-surface border border-brushed-gold/25 rounded-md p-page-margin flex flex-col gap-gutter-md relative overflow-hidden">
+          <svg
+            className="absolute -top-6 -right-6 w-28 h-28 text-brushed-gold opacity-15 pointer-events-none"
+            viewBox="0 0 100 100"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="50" cy="50" r="42" stroke="currentColor" strokeWidth="0.75" />
+            <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="0.75" />
+            <polygon points="50,8 86,71 14,71" stroke="currentColor" strokeWidth="0.75" />
+          </svg>
+
           <header className="flex flex-col gap-gutter-xs relative z-10">
             <div className="flex items-center justify-between gap-gutter-sm">
               <span className="font-label text-label-md text-muted-warm-gray">{copy.dailyReadingTitle}</span>
-              {paddedChamber && <span className="font-mono text-mono-sm text-muted-warm-gray tabular-nums">{copy.chamberLabel} {paddedChamber}</span>}
+              {paddedChamber && (
+                <span className="font-mono text-mono-sm text-muted-warm-gray tabular-nums">
+                  {copy.chamberLabel} {paddedChamber}
+                </span>
+              )}
             </div>
             <h2 className="font-headline text-headline-lg text-warm-cream text-balance">
               {copy.nodePrefix} {paddedNode}: {lensMode === "esoteric" ? field.esoteric_label : field.grounded_label}
             </h2>
           </header>
+
           <p className="font-body text-body-md text-warm-cream text-pretty relative z-10">
             {lensMode === "esoteric" ? field.summary_esoteric : field.summary_grounded}
           </p>
+
           <footer className="pt-gutter-xs relative z-10">
             <button
               type="button"
@@ -259,6 +300,7 @@ export const TodayDailyField: React.FC<TodayDailyFieldProps> = ({
               />
             </label>
           </div>
+
           <div className="flex flex-col gap-gutter-sm pt-gutter-xs">
             <span className="font-label text-label-md text-muted-warm-gray">Current Tone</span>
             <div className="flex flex-wrap gap-gutter-sm" role="group" aria-label="Mood selection">
@@ -291,6 +333,7 @@ export const TodayDailyField: React.FC<TodayDailyFieldProps> = ({
               {completedCount} / {actions.length}
             </span>
           </header>
+
           <ul className="flex flex-col gap-gutter-sm">
             {actions.map((action) => {
               const isChecked = action.status === "completed";

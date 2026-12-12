@@ -28,6 +28,8 @@ const EnvSchema = z.object({
   LLM_BASE_URL: z.string().default("http://localhost:11434/v1"),
   LLM_API_KEY: z.string().default("ollama"),
   LLM_MODEL: z.string().default("llama3.1"),
+  LLM_MODEL_FAST: z.string().optional(),
+  LLM_MODEL_FRONTIER: z.string().optional(),
   MODERATION_BASE_URL: z.string().optional(),
   MODERATION_API_KEY: z.string().optional(),
   MODERATION_TIMEOUT_MS: z.coerce.number().int().min(250).max(10000).default(2500),

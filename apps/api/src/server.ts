@@ -31,6 +31,7 @@ import { executeAgentTool } from "./agent/toolRouter.js";
 import { anonymizeForVault } from "./services/vault-anonymizer.js";
 import { spendStarForUnlock } from "./services/star-ledger-service.js";
 import { isOriginAllowed, normalizeOriginPattern } from "./cors.js";
+import { LlmProviderError } from "./services/llmRouter.js";
 
 export const app = express();
 const allowedOrigins = env.CLIENT_ORIGIN.split(",")
@@ -889,10 +890,19 @@ app.post("/api/v1/coach/message", coachRateLimiter, async (req, res) => {
       const crisisRegionHeader = req.headers["x-crisis-region"];
       const crisisRegion = typeof crisisRegionHeader === "string" ? crisisRegionHeader : undefined;
       const acceptLanguage = typeof req.headers["accept-language"] === "string" ? req.headers["accept-language"] : undefined;
+      const crisisResponse = tier2CrisisMessage({ regionCode: crisisRegion, acceptLanguage });
       return res.status(200).json({
         tier,
         coachMode,
-        response: tier2CrisisMessage({ regionCode: crisisRegion, acceptLanguage }),
+        response: crisisResponse,
+        reply: crisisResponse,
+        degradedDepth: false,
+        ui_action: "HALT_COACH_SHOW_CRISIS_CARD",
+        severity: "tier_2_crisis",
+        resources: {
+          us_primary: "Call or text 988 (Suicide & Crisis Lifeline) or text HOME to 741741.",
+          international: "https://findahelpline.com",
+        },
         paused: true,
       });
     }
@@ -954,9 +964,25 @@ app.post("/api/v1/coach/message", coachRateLimiter, async (req, res) => {
       tier,
       coachMode,
       response: output.response,
+      reply: output.reply ?? output.response,
+      degradedDepth: output.degradedDepth === true,
+      ui_action: output.uiAction,
+      ritual_type: output.ritualType,
+      focus_intention: output.focusIntention,
+      belief_reframe: output.beliefReframe,
+      severity: output.crisis?.severity,
+      resources: output.crisis?.resources,
       actions: actionRows.map((r) => ({ id: r.id, actionText: r.action_text, status: r.status })),
     });
   } catch (error) {
+    if (error instanceof LlmProviderError) {
+      requestLogger(req).error(
+        { error, statusCode: error.statusCode, responseBody: error.responseBody },
+        "coach llm provider call failed"
+      );
+      return res.status(502).json({ error: "Coach temporarily unavailable" });
+    }
+
     requestLogger(req).error({ error }, "coach message failed");
     return res.status(500).json({ error: "Failed to process coach message" });
   }
