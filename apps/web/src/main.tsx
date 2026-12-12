@@ -7,6 +7,8 @@ import { type LensMode } from "./config/lensCopy";
 import "./index.css";
 import "./styles/globals.css";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { TodayPage } from "./pages/TodayPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { TodayDailyField } from "./pages/TodayDailyField";
 import { AlchemyCoach, type RitualTriggerPayload } from "./pages/AlchemyCoach";
 import { SignatureRitualPlayer } from "./pages/SignatureRitualPlayer";
@@ -35,6 +37,8 @@ import { api, API_CONFIGURATION_ERROR } from "./lib/api";
 const queryClient = new QueryClient();
 const SESSION_REFRESH_THRESHOLD_MS = 24 * 60 * 60 * 1000;
 const SHOW_SESSION_DEBUG_CONTROLS = import.meta.env.DEV || import.meta.env.VITE_SHOW_SESSION_DEBUG === "1";
+const STITCH_ROUTE_PREFIX = "/stitch";
+const STITCH_FLOW_ROUTES: AppRoute[] = ["/today", "/coach", "/ritual", "/sanctuary", "/privacy-memory"];
 
 function AppShell() {
   const location = useLocation();
@@ -51,14 +55,15 @@ function AppShell() {
   const canShowLogout = isSignedIn && location.pathname !== "/onboarding";
   const [sessionExpiry, setSessionExpiry] = useState<string | null>(null);
   const [sessionStatus, setSessionStatus] = useState("");
-  const coreFlowRoutes: AppRoute[] = ["/today", "/coach", "/ritual", "/sanctuary", "/privacy-memory"];
-  const isCoreFlowRoute = coreFlowRoutes.includes(location.pathname as AppRoute);
+  const isStitchRoute = location.pathname.startsWith(`${STITCH_ROUTE_PREFIX}/`);
 
   useEffect(() => {
-    if (coreFlowRoutes.includes(location.pathname as AppRoute)) {
-      setRoute(location.pathname as AppRoute);
+    if (!isStitchRoute) return;
+    const stitchPath = location.pathname.replace(STITCH_ROUTE_PREFIX, "");
+    if (STITCH_FLOW_ROUTES.includes(stitchPath as AppRoute)) {
+      setRoute(stitchPath as AppRoute);
     }
-  }, [location.pathname]);
+  }, [isStitchRoute, location.pathname]);
 
   useEffect(() => {
     if (!isSignedIn || API_CONFIGURATION_ERROR) return;
@@ -76,12 +81,12 @@ function AppShell() {
   const handleLaunchRitual = (payload: RitualTriggerPayload) => {
     setActiveRitual(payload);
     setRoute("/ritual");
-    navigate("/ritual");
+    navigate(`${STITCH_ROUTE_PREFIX}/ritual`);
   };
 
   const handleFlowNavigate = (nextRoute: AppRoute) => {
     setRoute(nextRoute);
-    navigate(nextRoute);
+    navigate(`${STITCH_ROUTE_PREFIX}${nextRoute}`);
   };
 
   useEffect(() => {
@@ -134,8 +139,8 @@ function AppShell() {
   }
 
   return (
-    <div className={isCoreFlowRoute ? "" : "app-shell"}>
-      {!isCoreFlowRoute && (
+    <div className={isStitchRoute ? "" : "app-shell"}>
+      {!isStitchRoute && (
         <header className="app-header">
           <div>
             <h1>PSIRUK</h1>
@@ -170,8 +175,11 @@ function AppShell() {
         <Route path="/" element={<Navigate to="/onboarding" replace />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/calibrate" element={<CalibrationPage />} />
+        <Route path="/today" element={<TodayPage />} />
+        <Route path="/privacy-memory" element={<PrivacyPage />} />
+        <Route path="/stitch" element={<Navigate to="/stitch/today" replace />} />
         <Route
-          path="/today"
+          path="/stitch/today"
           element={
             <TodayDailyField
               starBalance={starBalance}
@@ -183,7 +191,7 @@ function AppShell() {
           }
         />
         <Route
-          path="/coach"
+          path="/stitch/coach"
           element={
             <AlchemyCoach
               lensMode={lensMode}
@@ -194,7 +202,7 @@ function AppShell() {
           }
         />
         <Route
-          path="/ritual"
+          path="/stitch/ritual"
           element={
             <SignatureRitualPlayer
               ritualType={activeRitual.ritual_type}
@@ -206,9 +214,9 @@ function AppShell() {
             />
           }
         />
-        <Route path="/sanctuary" element={<ToroidalSanctuary initialStarBalance={starBalance} lensMode={lensMode} />} />
+        <Route path="/stitch/sanctuary" element={<ToroidalSanctuary initialStarBalance={starBalance} lensMode={lensMode} />} />
         <Route
-          path="/privacy-memory"
+          path="/stitch/privacy-memory"
           element={<PrivacyMemoryVault starBalance={starBalance} initialLensMode={lensMode} onLensChange={setLensMode} />}
         />
         <Route path="/rituals" element={<RitualLibraryPage />} />
@@ -228,7 +236,7 @@ function AppShell() {
         <Route path="/legal/symbolic-disclaimer" element={<SymbolicDisclaimerPage />} />
         <Route path="/legal/data-deletion" element={<DataDeletionPolicyPage />} />
       </Routes>
-      {isCoreFlowRoute && route !== "/ritual" && <BottomNav currentRoute={route} onNavigate={handleFlowNavigate} />}
+      {isStitchRoute && route !== "/ritual" && <BottomNav currentRoute={route} onNavigate={handleFlowNavigate} />}
     </div>
   );
 }
