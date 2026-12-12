@@ -6,6 +6,8 @@ This template provides a minimal setup to get React working in Vite with HMR and
 
 The app now includes a first-pass design token baseline in `src/index.css` using CSS custom properties for color, spacing, radius, elevation, and typography. Shared shell/panel/form/link/table styles consume these tokens to keep the gold-on-black UI consistent.
 
+The Stitch migration layer is now available via Tailwind in `tailwind.config.ts` with global utilities in `src/styles/globals.css`. Core flow pages use this Tailwind layer, while legacy routes continue to use existing token-based CSS.
+
 ## Accessibility baseline
 
 Recent hardening adds stronger `:focus-visible` treatment across interactive controls, explicit ARIA labels for form/navigation regions, semantic `role="status"`/`role="alert"` messaging, and reduced-motion handling via `prefers-reduced-motion`. Color tokens were also tuned to keep muted text and subtle borders readable against the dark theme.
