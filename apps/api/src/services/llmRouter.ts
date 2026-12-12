@@ -59,27 +59,33 @@ export async function invokeLlm(params: {
   temperature?: number;
   responseFormat?: Record<string, unknown>;
 }): Promise<RouterResponse> {
-  let response: Response;
-  try {
-    response = await fetch(`${env.LLM_BASE_URL.replace(/\/$/, "")}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${env.LLM_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: resolveModel(params.tier),
-        messages: params.messages,
-        tools: params.tools,
-        tool_choice: params.tools ? "auto" : undefined,
-        temperature: params.temperature ?? 0.6,
-        response_format: params.responseFormat,
-      }),
-    });
-  } catch (error) {
-    throw new LlmProviderError(
-      error instanceof Error ? `LLM provider unreachable: ${error.message}` : "LLM provider unreachable",
-    );
+  const requestProvider = async (responseFormat?: Record<string, unknown>): Promise<Response> => {
+    try {
+      return await fetch(`${env.LLM_BASE_URL.replace(/\/$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${env.LLM_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: resolveModel(params.tier),
+          messages: params.messages,
+          tools: params.tools,
+          tool_choice: params.tools ? "auto" : undefined,
+          temperature: params.temperature ?? 0.6,
+          response_format: responseFormat,
+        }),
+      });
+    } catch (error) {
+      throw new LlmProviderError(
+        error instanceof Error ? `LLM provider unreachable: ${error.message}` : "LLM provider unreachable",
+      );
+    }
+  };
+
+  let response = await requestProvider(params.responseFormat);
+  if (params.responseFormat && params.tools && (response.status === 400 || response.status === 422)) {
+    response = await requestProvider();
   }
 
   if (!response.ok) {
