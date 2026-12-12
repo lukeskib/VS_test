@@ -112,7 +112,7 @@ Rate limiting:
 - `RATE_LIMIT_MAX_REQUESTS`
 - `RATE_LIMIT_COACH_MAX_REQUESTS`
 - `RATE_LIMIT_AUTH_MAX_REQUESTS` (default `10`; sign-in attempts per IP/path)
-- `COACH_DAILY_SESSION_LIMIT` (default `2`; per-user daily deep-coaching cap based on `CURRENT_DATE`)
+- `COACH_DAILY_SESSION_LIMIT` (default `20`; per-user daily deep-coaching cap based on `CURRENT_DATE`)
 - `V1_1_FEATURES_ENABLED` (`true`/`1` to enable V1.1 cohort + vault APIs)
 
 ## Notes
@@ -132,6 +132,7 @@ Rate limiting:
 - Tier-2 crisis output now localizes hotline guidance for `US`, `CA`, `GB`, `AU`, `NZ` based on `x-crisis-region` (if provided) or `Accept-Language`; always includes international fallback (`https://findahelpline.com`).
 - Coach remains available in resilient fallback mode when moderation provider checks fail; safety classification falls back to deterministic keyword logic.
 - `/today` surfaces a resilient-mode notice only when the coach response explicitly flags degraded depth.
+- `/api/v1/coach/message` accepts optional `history` turns (`role: user|assistant`, `content`) so the coach can respond with multi-turn conversational continuity.
 - Coach endpoint enforces a per-user daily deep-coaching cap and returns a paused closure response with offline actions once the cap is reached.
 - For local development, `MODERATION_POLICY=allow_fallback` is the default and supports deterministic keyword classification without a moderation provider.
 

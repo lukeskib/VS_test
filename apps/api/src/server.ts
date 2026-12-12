@@ -121,6 +121,13 @@ const CheckInSchema = z.object({
 
 const CoachMessageSchema = z.object({
   message: z.string().min(1),
+  history: z
+    .array(z.object({
+      role: z.enum(["user", "assistant"]),
+      content: z.string().min(1).max(4000),
+    }))
+    .max(20)
+    .optional(),
 });
 
 const RitualCompleteSchema = z.object({
@@ -914,6 +921,7 @@ app.post("/api/v1/coach/message", coachRateLimiter, async (req, res) => {
         activeNode: field.activeNode,
         activeTormentor: field.activeTormentor,
         message: parsed.data.message,
+        history: parsed.data.history ?? [],
       },
       async (toolName, args) => executeAgentTool(toolName, args, { userId: user.id, db: pool })
     );

@@ -8,6 +8,10 @@ interface LlmContext {
   activeNode: number;
   activeTormentor?: 10 | 11 | 12;
   message: string;
+  history?: Array<{
+    role: "user" | "assistant";
+    content: string;
+  }>;
 }
 
 interface LlmActionOutput {
@@ -72,6 +76,10 @@ export async function generateCoachFromLlmWithTools(
 ): Promise<LlmActionOutput> {
   const messages: RouterMessage[] = [
     { role: "system", content: systemPrompt },
+    ...(context.history ?? []).map((entry) => ({
+      role: entry.role,
+      content: entry.content,
+    })),
     {
       role: "user",
       content: JSON.stringify({

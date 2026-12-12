@@ -17,6 +17,7 @@ type FieldResponse = {
 };
 
 type Action = { id: string; actionText: string; status: "pending" | "completed" | "skipped" };
+type CoachTurn = { role: "user" | "coach"; content: string };
 
 type CommitmentForm = {
   commitmentText: string;
@@ -101,6 +102,7 @@ export function TodayPage() {
   const [field, setField] = useState<FieldResponse | null>(null);
   const [coachInput, setCoachInput] = useState("");
   const [coachResponse, setCoachResponse] = useState("");
+  const [coachThread, setCoachThread] = useState<CoachTurn[]>([]);
   const [actions, setActions] = useState<Action[]>([]);
   const [ritualReflection, setRitualReflection] = useState("");
   const [ritualStatus, setRitualStatus] = useState("");
@@ -237,7 +239,11 @@ export function TodayPage() {
     setIsSendingCoach(true);
     try {
       const message = `${reflection.deepCoachInvocation}\n\n${buildCoachMessageWithThreshold(coachInput, calibrationContext)}`;
-      const response = (await api.coachMessage({ message })) as {
+      const history = coachThread.slice(-12).map((turn) => ({
+        role: turn.role === "coach" ? "assistant" : "user",
+        content: turn.content,
+      }));
+      const response = (await api.coachMessage({ message, history })) as {
         response: string;
         reply?: string;
         coachMode?: "fallback" | "provider";
@@ -245,6 +251,7 @@ export function TodayPage() {
       };
       const coachReply = response.reply ?? response.response;
       setCoachResponse(coachReply);
+      setCoachThread((current) => [...current, { role: "user", content: message }, { role: "coach", content: coachReply }]);
       if (response.coachMode === "fallback" && response.degradedDepth === true) {
         setCoachModeNotice("Coach is in resilient safety mode with reduced depth. You can continue, but responses may be brief.");
       }

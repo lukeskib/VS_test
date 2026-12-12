@@ -32,6 +32,11 @@ interface CoachMessage {
   crisis?: CrisisPayload;
 }
 
+type CoachHistoryEntry = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 interface AlchemyCoachProps {
   lensMode?: LensMode;
   activeNode?: number;
@@ -100,12 +105,18 @@ export const AlchemyCoach: React.FC<AlchemyCoachProps> = ({
     setErrorMessage("");
 
     const nowTime = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+    const history: CoachHistoryEntry[] = messages
+      .slice(-12)
+      .map((item) => ({
+        role: item.role === "coach" ? "assistant" : "user",
+        content: item.content,
+      }));
     setMessages((prev) => [...prev, { id: `u-${Date.now()}`, role: "user", content: trimmed, timestamp: nowTime }]);
     setInput("");
     setIsSending(true);
 
     try {
-      const data = (await api.coachMessage({ message: trimmed })) as {
+      const data = (await api.coachMessage({ message: trimmed, history })) as {
         ui_action?: string;
         severity?: CrisisPayload["severity"];
         resources?: CrisisPayload["resources"];
